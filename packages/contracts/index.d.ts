@@ -25,6 +25,39 @@ export interface DataEnvelope<T> {
   source: "verified" | "unverified" | "sample";
   updatedAt: string | null;
 }
+export interface StudentUser {
+  id: string;
+  email: string;
+  displayName: string;
+}
+export interface StudentCredentials {
+  email: string;
+  password: string;
+}
+export interface StudentRegistration extends StudentCredentials {
+  displayName: string;
+}
+export interface SessionEnvelope {
+  user: StudentUser | null;
+  source: "trial";
+}
+export interface RestaurantReview {
+  id: string;
+  restaurantId: string;
+  author: { id: string; displayName: string };
+  rating: number;
+  comment: string;
+  updatedAt: string;
+  source: "sample" | "trial";
+}
+export interface ReviewInput {
+  rating: number;
+  comment: string;
+}
+export interface ReviewEnvelope {
+  data: RestaurantReview[];
+  source: "trial";
+}
 export interface RestaurantQuery {
   text: string;
   budget: number;

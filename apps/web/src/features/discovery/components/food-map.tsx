@@ -25,7 +25,6 @@ import {
   X,
   Users,
   NavigationArrow,
-  Star,
   Info,
   BowlFood,
   Hamburger,
@@ -33,7 +32,6 @@ import {
   Leaf,
   Wallet,
   Trash,
-  GraduationCap,
   BookmarkSimple,
 } from "@phosphor-icons/react";
 import type { LngLatBounds } from "maplibre-gl";
@@ -50,6 +48,10 @@ const DiscoveryMap = dynamic(() => import("./discovery-map"), { ssr: false });
 import { DiscoveryHeader, type DiscoveryView as View } from "./discovery-navigation";
 import { useUserLocation } from "../hooks/use-user-location";
 import { useDiscoveryQuery } from "../hooks/use-discovery-query";
+import type { StudentUser } from "@hust-foodmap/contracts";
+import { loadSession } from "@/lib/api";
+import { AccountDialog } from "./account-dialog";
+import { RestaurantReviews } from "./restaurant-reviews";
 import { defaultFilters as defaults, type Filters, getWalkingMinutes, getMealMinutes, selectDiscoveryRestaurants, getActiveFilterCount } from "../model/discovery-query";
 interface Plan {
   restaurantId: string;
@@ -81,8 +83,9 @@ export function FoodMap({ restaurants }: { restaurants: Restaurant[] }) {
     [infoOpen, setInfoOpen] = useState(false);
   const [saved, setSaved] = useState<string[]>([]),
     [plan, setPlan] = useState<Plan | null>(null),
-    [signedIn, setSignedIn] = useState(false),
     [storageReady, setStorageReady] = useState(false);
+  const [user, setUser] = useState<StudentUser | null>(null);
+  const pendingReview = useRef<((user: StudentUser) => void) | null>(null);
   const [draftReturnOrigin, setDraftReturnOrigin] = useState(0),
     [bounds, setBounds] = useState<LngLatBounds | null>(null),
     [toast, setToast] = useState("");
@@ -90,9 +93,6 @@ export function FoodMap({ restaurants }: { restaurants: Restaurant[] }) {
     [arrival, setArrival] = useState("15"),
     [people, setPeople] = useState(1),
     [planError, setPlanError] = useState("");
-  const [reviews, setReviews] = useState<
-    Record<string, { rating: number; history: number[] }>
-  >({});
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const notify = useCallback((message: string) => {
     setToast(message);
@@ -144,7 +144,6 @@ export function FoodMap({ restaurants }: { restaurants: Restaurant[] }) {
         ["planned", "arrived"].includes(store.plan.status)
       )
         setPlan(store.plan);
-      setSignedIn(store.signedIn === true);
     } catch {}
     setDark(matchMedia("(prefers-color-scheme: dark)").matches);
     setStorageReady(true);
@@ -157,14 +156,35 @@ export function FoodMap({ restaurants }: { restaurants: Restaurant[] }) {
     try {
       localStorage.setItem(
         "hust-foodmap:v1",
-        JSON.stringify({ saved, plan, signedIn }),
+        JSON.stringify({ saved, plan }),
       );
     } catch {
       notify(
         "Không lưu được trên thiết bị này. Thay đổi chỉ giữ trong phiên hiện tại.",
       );
     }
-  }, [saved, plan, signedIn, storageReady, notify]);
+  }, [saved, plan, storageReady, notify]);
+  useEffect(() => {
+    const controller = new AbortController();
+    // Discovering the map never waits for authentication or opens a login dialog.
+    loadSession(controller.signal).then(session => {
+      if (!controller.signal.aborted) setUser(session.user);
+    }).catch(() => { /* Browsing remains available when session lookup fails. */ });
+    return () => controller.abort();
+  }, []);
+  function requestReviewLogin(resume: (user: StudentUser) => void) {
+    pendingReview.current = resume;
+    setUser(null);
+    setAccountOpen(true);
+  }
+  function authenticated(account: StudentUser) {
+    setUser(account);
+    setAccountOpen(false);
+    const resume = pendingReview.current;
+    pendingReview.current = null;
+    resume?.(account);
+    notify("Đã đăng nhập tài khoản thử nghiệm.");
+  }
   useEffect(() => { setBounds(null); }, [query, category, origin, navigationVersion]);
   useEffect(() => {
     const handle = (event: KeyboardEvent) => {
@@ -202,8 +222,6 @@ export function FoodMap({ restaurants }: { restaurants: Restaurant[] }) {
     return () => clearTimeout(timer);
   }, [plan, notify]);
   const current = restaurants.find((r) => r.id === selected) ?? null;
-  const review = current ? (reviews[current.id]?.rating ?? 0) : 0;
-  const reviewHistory = current ? (reviews[current.id]?.history ?? []) : [];
   const originWalk = useCallback((r: Restaurant) => getWalkingMinutes(r, origin, location.coordinate), [origin, location.coordinate]);
   const totalTime = useCallback((r: Restaurant) => getMealMinutes(r, origin, returnOrigin, location.coordinate), [origin, returnOrigin, location.coordinate]);
   const results = useMemo(
@@ -223,10 +241,6 @@ export function FoodMap({ restaurants }: { restaurants: Restaurant[] }) {
 
   }
   function saveRestaurant(id: string) {
-    if (!signedIn) {
-      setAccountOpen(true);
-      return;
-    }
     setSaved((previous) =>
       previous.includes(id)
         ? previous.filter((v) => v !== id)
@@ -245,10 +259,6 @@ export function FoodMap({ restaurants }: { restaurants: Restaurant[] }) {
     setBounds(null);
   }
   function startPlan() {
-    if (!signedIn) {
-      setAccountOpen(true);
-      return;
-    }
     setPlanError("");
     setPeople(plan && plan.restaurantId === current?.id ? plan.people : 1);
     setArrival("15");
@@ -306,8 +316,8 @@ export function FoodMap({ restaurants }: { restaurants: Restaurant[] }) {
           Đến danh sách quán
         </a>
         <DiscoveryHeader view={view} savedCount={saved.length} planCount={plan ? 1 : 0}
-          onNavigate={navigate} dark={dark} signedIn={signedIn}
-          onTheme={() => setDark(!dark)} onAccount={() => setAccountOpen(true)} />
+          onNavigate={navigate} dark={dark} signedIn={Boolean(user)}
+          onTheme={() => setDark(!dark)} onAccount={() => { pendingReview.current = null; setAccountOpen(true); }} />
         <main className="workspace" aria-label="Khám phá quán ăn">
           <aside
             className="discovery-panel"
@@ -881,46 +891,7 @@ export function FoodMap({ restaurants }: { restaurants: Restaurant[] }) {
                 Số lượt ghi nhận từ ứng dụng, không phải số khách thực tế. Chưa
                 có thời điểm cập nhật từ máy chủ.
               </p>
-              <h3>Đánh giá của sinh viên</h3>
-              <p className="helper">
-                Xu hướng 7 / 30 / 90 ngày: Chưa đủ dữ liệu.
-              </p>
-              <div className="review-rating">
-                <span>{review ? "Điểm của bạn (mẫu)" : "Đánh giá thử"}</span>
-                {[1, 2, 3, 4, 5].map((n) => (
-                  <button
-                    key={n}
-                    aria-label={`Đánh giá ${n} sao`}
-                    aria-pressed={review === n}
-                    onClick={() => {
-                      if (!signedIn) {
-                        setAccountOpen(true);
-                        return;
-                      }
-                      setReviews((previous) => ({
-                        ...previous,
-                        [current.id]: {
-                          rating: n,
-                          history: [
-                            ...(previous[current.id]?.history ?? []),
-                            n,
-                          ],
-                        },
-                      }));
-                      notify(
-                        "Đã sửa điểm mẫu. Không thêm lượt đánh giá công khai.",
-                      );
-                    }}
-                  >
-                    <Star size={22} weight={n <= review ? "fill" : "regular"} />
-                  </button>
-                ))}
-              </div>
-              {reviewHistory.length ? (
-                <small className="helper">
-                  Lịch sử điểm mẫu trong phiên: {reviewHistory.join(" → ")}
-                </small>
-              ) : null}
+              {detailOpen && <RestaurantReviews key={current.id} restaurantId={current.id} user={user} requestLogin={requestReviewLogin} />}
               <div className="detail-actions">
                 <button
                   className="secondary-button"
@@ -1012,46 +983,10 @@ export function FoodMap({ restaurants }: { restaurants: Restaurant[] }) {
             </button>
           </form>
         </Modal>
-        <Modal
-          title={
-            signedIn
-              ? "Tài khoản thử nghiệm"
-              : "Lưu quán, lên kế hoạch cùng bạn"
-          }
-          description="Khám phá không cần tài khoản. Phiên thử nghiệm chỉ lưu dữ liệu trên thiết bị này."
-          open={accountOpen}
-          onOpenChange={setAccountOpen}
-        >
-          <div className="account-content">
-            <span className="account-illustration">
-              <GraduationCap size={45} />
-            </span>
-            <h3>
-              {signedIn
-                ? "Chào bạn, sinh viên Bách khoa!"
-                : "Bữa trưa tiếp theo, dễ chọn hơn."}
-            </h3>
-            <p>
-              Đăng nhập thật sẽ được mở khi kết nối dịch vụ xác thực. Bạn có thể
-              trải nghiệm bằng phiên thử nghiệm.
-            </p>
-            <button
-              className="primary-button"
-              onClick={() => {
-                setSignedIn(!signedIn);
-                setAccountOpen(false);
-                notify(
-                  signedIn
-                    ? "Đã thoát phiên thử nghiệm."
-                    : "Đã bật phiên thử nghiệm trên thiết bị.",
-                );
-              }}
-            >
-              {signedIn ? "Thoát phiên thử nghiệm" : "Bắt đầu phiên thử nghiệm"}
-              <ArrowRight size={18} />
-            </button>
-          </div>
-        </Modal>
+        <AccountDialog open={accountOpen} user={user}
+          onOpenChange={value => { setAccountOpen(value); if (!value) pendingReview.current = null; }}
+          onAuthenticated={authenticated}
+          onLogout={() => { setUser(null); pendingReview.current = null; setAccountOpen(false); notify("Đã đăng xuất."); }} />
         <Modal
           title="Về dữ liệu trên FoodMap"
           description="Giao diện frontend với dữ liệu minh họa được gắn nhãn rõ ràng."
