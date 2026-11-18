@@ -1,6 +1,6 @@
 "use client";
 
-import { MapPin, ForkKnife, MapTrifold, Heart, CalendarBlank, Moon, Sun, SignIn, GraduationCap } from "@phosphor-icons/react";
+import { MapPin, ForkKnife, MapTrifold, Heart, CalendarBlank, GearSix, SignIn, GraduationCap } from "@phosphor-icons/react";
 
 export type DiscoveryView = "explore" | "saved" | "plans";
 
@@ -32,15 +32,15 @@ function NavigationItems({ view, savedCount, planCount, onNavigate }: Navigation
   });
 }
 
-export function DiscoveryHeader({ dark, signedIn, onTheme, onAccount, ...navigation }: NavigationProps & {
-  dark: boolean; signedIn: boolean; onTheme: () => void; onAccount: () => void;
+export function DiscoveryHeader({ signedIn, onSettings, onAccount, ...navigation }: NavigationProps & {
+  signedIn: boolean; onSettings: () => void; onAccount: () => void;
 }) {
   return <header className="app-header">
     <Brand />
     <nav className="main-nav" aria-label="Điều hướng chính"><NavigationItems {...navigation} /></nav>
     <div className="header-actions">
       <span className="student-tag"><GraduationCap size={18} />Dành cho sinh viên HUST</span>
-      <button className="icon-button theme-button" aria-label={dark ? "Chuyển giao diện sáng" : "Chuyển giao diện tối"} onClick={onTheme}>{dark ? <Sun /> : <Moon />}</button>
+      <button className="icon-button theme-button" aria-label="Cài đặt" title="Cài đặt" onClick={onSettings}><GearSix /></button>
       <button className="account-button" onClick={onAccount}>{signedIn ? <span className="avatar">BK</span> : <SignIn size={18} />}<span>{signedIn ? "Sinh viên" : "Đăng nhập"}</span></button>
     </div>
   </header>;

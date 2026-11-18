@@ -17,6 +17,11 @@ test("API identifies sample data and exposes the restaurant catalog", async () =
   assert.equal(response.source, "sample");
   assert.equal(response.updatedAt, null);
   assert.equal(response.data.length, 6);
+  for (const restaurant of response.data) {
+    const menuPrices = restaurant.menu.map(({ price }) => price);
+    assert.equal(restaurant.price, Math.min(...menuPrices), restaurant.id);
+    assert.equal(restaurant.maxPrice, Math.max(...menuPrices), restaurant.id);
+  }
   assert.ok(
     response.data.every(
       (r) => r.coordinate.length === 2 && r.image && r.menu.length,

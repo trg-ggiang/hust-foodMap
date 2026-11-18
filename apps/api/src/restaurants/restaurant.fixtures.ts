@@ -124,7 +124,7 @@ export const restaurants: Restaurant[] = [
     category: "Đồ uống",
     address: "22 Trần Đại Nghĩa, Hai Bà Trưng",
     price: 25000,
-    maxPrice: 40000,
+    maxPrice: 35000,
     rating: 4.4,
     reviews: 63,
     walk: 8,

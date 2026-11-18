@@ -127,6 +127,18 @@ try {
   // No public DB privileges are granted by the migration.
   const privileges = await query("SELECT has_schema_privilege('public','foodmap','USAGE') AS allowed");
   assert.equal(privileges[0].allowed,false); checks++;
+  await db.exec(await readFile(new URL('./002_catalog.sql', import.meta.url), 'utf8'));
+  const seed = await readFile(new URL('./seed-demo.sql', import.meta.url), 'utf8');
+  await db.exec(seed);
+  await db.exec(seed);
+  const demo = await query("SELECT public_id FROM foodmap.restaurant_catalog WHERE data_source = 'sample'");
+  assert.equal(demo.length, 6); checks++;
+  const rice = await query("SELECT public_id FROM foodmap.restaurant_catalog WHERE $1 = ANY(categories) ORDER BY public_id", ['Cơm']);
+  assert.deepEqual(rice.map(row => row.public_id), ['chay', 'com']); checks++;
+  await query("UPDATE foodmap.dish_options SET is_available = false WHERE dish_id IN (SELECT id FROM foodmap.dishes WHERE name = $1)", ['Cơm rau củ']);
+  const updated = await query("SELECT categories, min_price_vnd FROM foodmap.restaurant_catalog WHERE public_id = 'chay'");
+  assert.deepEqual(updated[0].categories.sort(), ['Bún & phở', 'Ăn chay'].sort()); checks++;
+  assert.equal(Number(updated[0].min_price_vnd), 35000); checks++;
   console.log(`PASS: ${tables.length} tables; ${checks} behavioral checks; disposable PostgreSQL only.`);
 } catch(error) {
   console.error('Schema validation failed:', error.message, error.code ?? '', error.query ?? '');

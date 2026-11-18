@@ -536,3 +536,136 @@ html, body { font-size: 14px; }
 .discovery-controls::-webkit-scrollbar,
 .discovery-panel .results-list::-webkit-scrollbar,
 .modal-content::-webkit-scrollbar { display: none; }
+
+.appearance-settings { display: grid; gap: 18px; }
+.appearance-settings legend { font-weight: 600; margin-bottom: 10px; }
+.map-theme-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.map-theme-options label { display: flex; align-items: center; gap: 9px; min-height: 48px; padding: 10px 14px; border: 1px solid #b7c7ce; border-radius: 10px; cursor: pointer; }
+.map-theme-options label[data-preview="light"] { background: #f3f5ee; color: #24343c; accent-color: #215d63; }
+.map-theme-options label[data-preview="dark"] { background: #18242d; color: #f2f6f8; accent-color: #efb67d; }
+.map-theme-options label:has(input:checked) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.app-theme-setting { display: flex; align-items: center; gap: 9px; min-height: 32px; cursor: pointer; }
+.map-region[data-map-theme="light"], .map-region[data-map-theme="light"] .map-canvas { background: #f3f5ee; }
+.map-region[data-map-theme="light"] .map-label { color: #354951; text-shadow: 0 1px 2px white; }
+
+[data-demand="high"] { --plan-color: #db414a; }
+[data-demand="low"] { --plan-color: #16855b; }
+.food-pin[data-demand], .active-food-pin[data-demand],
+.food-pin[data-demand]::after, .active-food-pin[data-demand]::after {
+  border-color: var(--plan-color);
+}
+.map-legend { flex-wrap: wrap; max-width: calc(100% - 48px); }
+.map-legend > span { display: inline-flex; align-items: center; gap: 5px; }
+.plan-swatch { width: 11px; height: 11px; border: 2px solid var(--plan-color); border-radius: 3px; background: #fffaf4; }
+
+/* On phones the page scrolls as one surface, with a bounded map above the list. */
+@media (max-width: 767px) {
+  .app-shell { height: auto; min-height: 100dvh; overflow: visible; }
+  .app-header { padding-inline: 12px; }
+  .app-header > .brand { font-size: 16px; }
+  .header-actions { gap: 4px; }
+  .header-actions button { min-width: 44px; min-height: 44px; }
+  .main-nav { height: auto; }
+  .main-nav > button { min-height: 44px; min-width: 0; padding-inline: 5px; }
+  .main-nav > button svg { display: none; }
+  .workspace { grid-template-columns: minmax(0, 1fr); }
+  .map-workspace { grid-row: 1; height: clamp(350px, 54svh, 480px); }
+  .discovery-panel { grid-row: 2; border-right: 0; }
+  .discovery-controls { max-height: none; overflow: visible; }
+  .discovery-panel .results-list { flex: none; min-height: 0; overflow: visible; }
+  .discovery-panel .discovery-intro { padding-top: 18px; }
+  .discovery-controls .search-box, .discovery-controls .search-box input { height: 44px; }
+  .discovery-controls .search-box input { font-size: 16px; min-width: 0; }
+  .discovery-controls .chip, .discovery-controls .category,
+  .discovery-controls .time-budget select, .discovery-controls .results-heading select { min-height: 44px; }
+  .discovery-controls .category-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .discovery-controls .category { font-size: 11px; }
+  .map-topline { top: 12px; left: 12px; right: 64px; }
+  .map-controls { top: 12px; right: 10px; gap: 6px; }
+  .map-controls > button, .map-controls .zoom-group { width: 44px; }
+  .map-controls button, .active-pin-close { min-height: 44px; }
+  .active-pin-close { width: 44px; }
+  .map-legend { left: 10px; bottom: 20px; max-width: calc(100% - 20px); font-size: 10px; }
+  .search-area { top: 54px; left: 12px; transform: none; min-height: 44px; }
+  .layer-info { right: 62px; max-width: calc(100% - 72px); }
+  .food-pin { width: 108px; }
+  .food-pin > .pin-thumbnail { width: 98px; height: 60px; }
+  .food-pin-name { max-width: 98px; }
+  .active-food-pin { width: 222px; }
+  .active-food-pin > .pin-thumbnail { height: 82px; }
+  .modal-content { width: calc(100% - 20px); max-height: calc(100dvh - 20px); }
+  .modal-content input:not([type="checkbox"], [type="radio"]), .modal-content select, .modal-content textarea { font-size: 16px; }
+  .demo-notice { padding-bottom: max(6px, env(safe-area-inset-bottom)); }
+}
+
+/* Shared select appearance. Native options remain available as a fallback. */
+:is(.discovery-controls, .filter-form, .plan-form) select {
+  --select-arrow: #637589;
+  appearance: none;
+  min-width: 0;
+  padding: 0 30px 0 11px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  color: var(--text);
+  background-color: var(--surface);
+  background-image:
+    linear-gradient(45deg, transparent 43%, var(--select-arrow) 44% 68%, transparent 69%),
+    linear-gradient(-45deg, transparent 43%, var(--select-arrow) 44% 68%, transparent 69%);
+  background-size: 2.5px 3px;
+  background-position: right 14px center, right 11.5px center;
+  background-repeat: no-repeat;
+  cursor: pointer;
+}
+:root[data-theme="dark"] select { --select-arrow: #b0c0ce; }
+.discovery-controls .results-heading select { max-width: 152px; }
+.discovery-controls .time-budget select { padding-right: 30px; }
+:is(.discovery-controls, .filter-form, .plan-form) select:hover { border-color: var(--accent); }
+
+@supports (appearance: base-select) and selector(::picker(select)) {
+  :is(.discovery-controls, .filter-form, .plan-form) select {
+    appearance: base-select;
+    align-items: center;
+    gap: 8px;
+    padding-right: 12px;
+    background-image: none;
+  }
+  .discovery-controls .time-budget select { padding-right: 12px; }
+  select::picker-icon {
+    content: "";
+    flex: none;
+    width: 3.5px;
+    height: 3.5px;
+    border-right: 1px solid var(--select-arrow);
+    border-bottom: 1px solid var(--select-arrow);
+    rotate: 45deg;
+    translate: 0 -2px;
+  }
+  select:open::picker-icon { rotate: 225deg; translate: 0 2px; }
+  select::picker(select) {
+    appearance: base-select;
+    margin-block: 5px;
+    padding: 4px;
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: 0 8px 22px #08131f24;
+  }
+  select option { padding: 9px 10px; border-radius: 7px; }
+  select option:checked { background: var(--accent-soft); font-weight: 600; }
+  select option:is(:hover, :focus-visible) { background: var(--canvas); }
+}
+@media (forced-colors: active) {
+  :is(.discovery-controls, .filter-form, .plan-form) select {
+    --select-arrow: ButtonText;
+    forced-color-adjust: auto;
+  }
+}
+
+@media (max-width: 767px) {
+  .modal-content :is(.filter-form, .plan-form) select { font-size: 14px; }
+  .modal-content .form-grid { gap: 10px; }
+}
+@media (max-width: 350px) {
+  .modal-content .form-grid { grid-template-columns: minmax(0, 1fr); }
+}

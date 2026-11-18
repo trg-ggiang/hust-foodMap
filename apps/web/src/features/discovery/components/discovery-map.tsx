@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
   MapRestaurantMarker,
+  BUSY_PLAN_THRESHOLD,
   ActiveMapRestaurantMarker,
   searchResultHighlightState,
 } from "./restaurant-markers";
@@ -16,15 +17,17 @@ import {
   Plus,
   Minus,
   Crosshair,
+  MagnifyingGlass,
   Stack,
   ArrowClockwise,
 } from "@phosphor-icons/react";
-import { applyDarkMapTheme, getMapProvider } from "@/lib/map-provider";
+import { applyDarkMapTheme, getMapProvider, type MapTheme } from "@/lib/map-provider";
 import { type Restaurant } from "@/lib/data";
 
 interface Props {
   restaurants: Restaurant[];
   selected: string | null;
+  theme: MapTheme;
   userCoordinate: [number, number] | null;
   onLocate: () => void;
   locationMessage: string;
@@ -70,6 +73,7 @@ const labels = [
 export default function DiscoveryMap({
   restaurants,
   selected,
+  theme,
   userCoordinate,
   onLocate,
   locationMessage,
@@ -83,6 +87,8 @@ export default function DiscoveryMap({
   onDetail,
   onClose,
 }: Props) {
+  const camera = useRef<{ center: [number, number]; zoom: number } | null>(null);
+  const focusKey = useRef<string | null>(null);
   const container = useRef<HTMLDivElement>(null),
     map = useRef<LibreMap | null>(null),
     loadedMap = useRef<LibreMap | null>(null),
@@ -100,10 +106,8 @@ export default function DiscoveryMap({
       >(),
     ),
     originMarker = useRef<Marker | null>(null);
-  const selectRef = useRef(onSelect),
-    boundsRef = useRef(onBounds);
+  const selectRef = useRef(onSelect);
   selectRef.current = onSelect;
-  boundsRef.current = onBounds;
   const [viewportKey, setViewportKey] = useState("");
   const [pins, setPins] = useState<
     Array<{
@@ -122,20 +126,20 @@ export default function DiscoveryMap({
   const [status, setStatus] = useState<"loading" | "ready" | "error">(
       "loading",
     ),
-    [moved, setMoved] = useState(false),
     [layer, setLayer] = useState(false);
   useEffect(() => {
     if (!container.current) return;
-    const provider = getMapProvider();
+    const provider = getMapProvider(theme);
     let m: LibreMap;
     setStatus("loading");
+    setPins([]);
     setWorkerUrl("/maplibre-gl-worker.mjs");
     try {
       m = new LibreMap({
         container: container.current,
         style: provider.getStyle(),
-        center: [105.8482, 21.0052],
-        zoom: 15.9,
+        center: camera.current?.center ?? [105.8482, 21.0052],
+        zoom: camera.current?.zoom ?? 15.9,
         minZoom: provider.illustrative ? 13 : 3,
         maxZoom: 18,
         attributionControl: provider.illustrative ? false : { compact: false },
@@ -148,7 +152,7 @@ export default function DiscoveryMap({
     }
     map.current = m;
     m.on("load", () => {
-      applyDarkMapTheme(m);
+      if (theme === "dark") applyDarkMapTheme(m);
       loadedMap.current = m;
       setStatus("ready");
       if (provider.illustrative)
@@ -167,9 +171,6 @@ export default function DiscoveryMap({
       // Individual tile failures must not disable an already usable map.
       if (!hasLoaded) setStatus("error");
     });
-    m.on("moveend", (event) => {
-      if (event.originalEvent) setMoved(true);
-    });
     const observer = new ResizeObserver(() => {
       m.resize();
       setViewportKey(`${container.current?.clientWidth}:${container.current?.clientHeight}`);
@@ -177,12 +178,13 @@ export default function DiscoveryMap({
     observer.observe(container.current);
     return () => {
       observer.disconnect();
+      camera.current = { center: m.getCenter().toArray(), zoom: m.getZoom() };
       m.remove();
       markers.current.clear();
       map.current = null;
       loadedMap.current = null;
     };
-  }, []);
+  }, [theme]);
   useEffect(() => {
     const m = map.current;
     // Fast Refresh can preserve "ready" while replacing the map instance.
@@ -271,7 +273,7 @@ export default function DiscoveryMap({
       m.off("idle", reconcile);
       m.off("moveend", reconcile);
     };
-  }, [restaurants, status]);
+  }, [restaurants, status, theme]);
   useEffect(() => {
     for (const [key, entry] of markers.current)
       entry.element.style.zIndex =
@@ -280,8 +282,10 @@ export default function DiscoveryMap({
   useEffect(() => {
     const r = restaurants.find((r) => r.id === selected);
     const m = map.current;
-    if (r && m && status === "ready") {
-      setMoved(false);
+    const key = `${selected}:${viewportKey}`;
+    if (!selected) focusKey.current = null;
+    if (r && m && loadedMap.current === m && status === "ready" && focusKey.current !== key) {
+      focusKey.current = key;
       m.easeTo({
         center: r.coordinate,
         zoom: Math.max(m.getZoom(), 15.9),
@@ -308,7 +312,7 @@ export default function DiscoveryMap({
     map.current?.easeTo({ center: userCoordinate, zoom: 16, duration: 0 });
   }
   return (
-    <section className="map-region" aria-label="Bản đồ quán ăn quanh Bách khoa">
+    <section className="map-region" data-map-theme={theme} aria-label="Bản đồ quán ăn quanh Bách khoa">
       <div ref={container} className="map-canvas" />
       {pins.map((pin) =>
         createPortal(
@@ -387,21 +391,20 @@ export default function DiscoveryMap({
           Khu vực Bách khoa, Hà Nội
         </span>
         <span className="map-mode">
-          {getMapProvider().illustrative
+          {getMapProvider(theme).illustrative
             ? "Bản đồ minh họa"
             : "Bản đồ đường phố"}
         </span>
       </div>
-      {moved ? (
+      {status === "ready" ? (
         <button
           className="search-area"
           onClick={() => {
-            if (map.current) boundsRef.current(map.current.getBounds());
-            setMoved(false);
+            if (map.current) onBounds(map.current.getBounds());
           }}
         >
-          <ArrowClockwise size={16} />
-          Tìm trong khu vực này
+          <MagnifyingGlass size={16} aria-hidden="true" />
+          Tìm quán trong vùng này
         </button>
       ) : null}
       <div className="map-controls">
@@ -410,7 +413,6 @@ export default function DiscoveryMap({
             aria-label="Phóng to bản đồ"
             onClick={() => {
               map.current?.zoomIn({ duration: 0 });
-              setMoved(true);
             }}
           >
             <Plus />
@@ -419,7 +421,6 @@ export default function DiscoveryMap({
             aria-label="Thu nhỏ bản đồ"
             onClick={() => {
               map.current?.zoomOut({ duration: 0 });
-              setMoved(true);
             }}
           >
             <Minus />
@@ -432,7 +433,6 @@ export default function DiscoveryMap({
           aria-label="Về khu vực Bách khoa"
           onClick={() => {
             onResetBounds();
-            setMoved(false);
             map.current?.jumpTo({ center: [105.8482, 21.0052], zoom: 15.9 });
           }}
         >
@@ -450,18 +450,19 @@ export default function DiscoveryMap({
         <div className="layer-info">
           <strong>Bản đồ khu vực HUST</strong>
           <p>
-            {getMapProvider().illustrative
+            {getMapProvider(theme).illustrative
               ? "Bản đồ minh họa ngoại tuyến. Vị trí quán là dữ liệu mẫu, không dùng để dẫn đường."
               : "Bản đồ đường phố. Vị trí quán và thời gian đi bộ là dữ liệu mẫu."}
           </p>
         </div>
       ) : null}
       <div className="map-legend">
-        <span className="legend-price">30k</span> Giá từ{" "}
-        <span className="legend-origin" /> Điểm xuất phát
+        <span><i className="plan-swatch" data-demand="high" /> Từ {BUSY_PLAN_THRESHOLD} người</span>
+        <span><i className="plan-swatch" data-demand="low" /> Dưới {BUSY_PLAN_THRESHOLD} người</span>
+        <span>Dự định đến (mẫu)</span>
       </div>
-      {getMapProvider().illustrative ? (
-        <div className="map-attribution">MapLibre | {getMapProvider().name}</div>
+      {getMapProvider(theme).illustrative ? (
+        <div className="map-attribution">MapLibre | {getMapProvider(theme).name}</div>
       ) : null}
     </section>
   );

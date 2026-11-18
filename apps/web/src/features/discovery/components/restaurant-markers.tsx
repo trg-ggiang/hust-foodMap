@@ -2,6 +2,12 @@ import Image from "@/components/food-image";
 import { Star, PersonSimpleWalk, X, ArrowRight } from "@phosphor-icons/react";
 import { compactPrice, type Restaurant } from "@/lib/data";
 
+export const BUSY_PLAN_THRESHOLD = 6;
+
+function demandLabel(plans: number) {
+  return `${plans} người dự định đến (mẫu)`;
+}
+
 export type SearchResultHighlightState =
   "idle" | "match" | "hover" | "selected";
 export function searchResultHighlightState(
@@ -34,8 +40,9 @@ export function MapRestaurantMarker({
     <button
       className="food-pin"
       data-highlight={highlight}
+      data-demand={r.plans >= BUSY_PLAN_THRESHOLD ? "high" : "low"}
       data-food-pin={r.id}
-      aria-label={`${r.name}, giá từ ${compactPrice(r.price)}, ${r.rating} sao`}
+      aria-label={`${r.name}, giá từ ${compactPrice(r.price)}, ${r.rating} sao, ${demandLabel(r.plans)}`}
       aria-pressed={false}
       onClick={onSelect}
       onMouseEnter={() => onHover(r.id)}
@@ -69,6 +76,7 @@ export function ActiveMapRestaurantMarker({
   return (
     <article
       className="active-food-pin"
+      data-demand={r.plans >= BUSY_PLAN_THRESHOLD ? "high" : "low"}
       data-food-pin={r.id}
       data-highlight="selected"
       aria-label={`Quán đang chọn: ${r.name}`}
@@ -94,6 +102,7 @@ export function ActiveMapRestaurantMarker({
           {r.category} · {r.open ? "Đang mở cửa" : "Đã đóng cửa"}
         </span>
         <h2>{r.name}</h2>
+        <span className="active-pin-category">{demandLabel(r.plans)}</span>
         <div className="active-pin-facts">
           <strong>Từ {compactPrice(r.price)}</strong>
           <span>

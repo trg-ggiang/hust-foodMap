@@ -203,18 +203,36 @@ export const offlineProvider: MapProvider = {
     ],
   }),
 };
-export function getMapProvider(): MapProvider {
+export type MapTheme = "light" | "dark";
+
+export function getMapProvider(theme: MapTheme = "dark"): MapProvider {
   const url =
-    process.env.NEXT_PUBLIC_MAP_DARK_STYLE_URL ||
-    process.env.NEXT_PUBLIC_MAP_STYLE_URL;
+    theme === "light"
+      ? process.env.NEXT_PUBLIC_MAP_LIGHT_STYLE_URL || process.env.NEXT_PUBLIC_MAP_STYLE_URL
+      : process.env.NEXT_PUBLIC_MAP_DARK_STYLE_URL || process.env.NEXT_PUBLIC_MAP_STYLE_URL;
   if (url)
     return { id: "configured-provider", name: "VIETMAP", illustrative: false, getStyle: () => url };
-  if (process.env.NEXT_PUBLIC_MAP_OFFLINE === "true") return offlineProvider;
+  if (process.env.NEXT_PUBLIC_MAP_OFFLINE === "true") {
+    if (theme === "dark") return offlineProvider;
+    return {
+      ...offlineProvider,
+      getStyle: () => {
+        const style = offlineProvider.getStyle() as StyleSpecification;
+        const colors: Record<string, string> = {
+          "#18242d": "#f5f3ee", "#24343b": "#e8e4dc", "#243a36": "#dcebd8",
+          "#203c4b": "#c9e5f0", "#35434a": "#e0dbd2", "#28353e": "#ede9e1",
+          "#314956": "#b7d5e0", "#314249": "#c8c1b6", "#334149": "#d3cec4",
+          "#46515b": "#d3ccbf", "#333f49": "#ffffff", "#69634f": "#cfac74",
+        };
+        return JSON.parse(JSON.stringify(style).replace(/#[0-9a-f]{6}/g, color => colors[color] ?? color)) as StyleSpecification;
+      },
+    };
+  }
   return {
-    id: "openfreemap-dark",
+    id: `openfreemap-${theme}`,
     name: "OpenFreeMap",
     illustrative: false,
-    getStyle: () => "https://tiles.openfreemap.org/styles/dark",
+    getStyle: () => `https://tiles.openfreemap.org/styles/${theme === "light" ? "positron" : "dark"}`,
   };
 }
 

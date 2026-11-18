@@ -5,7 +5,6 @@ import "@fontsource/be-vietnam-pro/600.css";
 import "maplibre-gl/dist/maplibre-gl.css";
 import "./globals.css";
 import "./food-map.css";
-import "./community.css";
 
 export const metadata: Metadata = {
   title: "HUST FoodMap | Ăn ngon, gần Bách khoa",
