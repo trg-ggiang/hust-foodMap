@@ -669,3 +669,23 @@ html, body { font-size: 14px; }
 @media (max-width: 350px) {
   .modal-content .form-grid { grid-template-columns: minmax(0, 1fr); }
 }
+
+.route-summary {
+  position: absolute;
+  z-index: 5;
+  inset-inline-start: 12px;
+  bottom: 58px;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  max-width: calc(100% - 24px);
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 4px 14px #08131f38;
+  font-size: 12px;
+}
+.route-summary a { text-decoration: underline; }
+.route-summary button { flex-shrink: 0; min-width: 44px; min-height: 44px; }

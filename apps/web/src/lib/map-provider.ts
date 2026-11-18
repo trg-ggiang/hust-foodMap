@@ -206,6 +206,17 @@ export const offlineProvider: MapProvider = {
 export type MapTheme = "light" | "dark";
 
 export function getMapProvider(theme: MapTheme = "dark"): MapProvider {
+  const vietmapKey = process.env.NEXT_PUBLIC_VIETMAP_TILEMAP_KEY?.trim();
+  if (vietmapKey) {
+    const style = theme === "light" ? "lm" : "dm";
+    const query = new URLSearchParams({ apikey: vietmapKey });
+    return {
+      id: "vietmap",
+      name: "VIETMAP",
+      illustrative: false,
+      getStyle: () => `https://maps.vietmap.vn/maps/styles/${style}/style.json?${query}`,
+    };
+  }
   const url =
     theme === "light"
       ? process.env.NEXT_PUBLIC_MAP_LIGHT_STYLE_URL || process.env.NEXT_PUBLIC_MAP_STYLE_URL
@@ -238,7 +249,8 @@ export function getMapProvider(theme: MapTheme = "dark"): MapProvider {
 
 // Prefer an authorized VIETMAP dark style. This restrained adapter supports a standard vector style too.
 export function applyDarkMapTheme(map: import("maplibre-gl").Map) {
-  if (getMapProvider().illustrative || process.env.NEXT_PUBLIC_MAP_DARK_STYLE_URL)
+  const provider = getMapProvider();
+  if (provider.illustrative || provider.id === "vietmap" || process.env.NEXT_PUBLIC_MAP_DARK_STYLE_URL)
     return;
   for (const layer of map.getStyle().layers) {
     const id = layer.id.toLowerCase();
@@ -269,7 +281,7 @@ export function applyDarkMapTheme(map: import("maplibre-gl").Map) {
     if (layer.type === "symbol" && layer.layout?.["text-field"]) {
       map.setPaintProperty(layer.id, "text-color", "#aebdc7");
       map.setPaintProperty(layer.id, "text-halo-color", "#18242d");
-      if (getMapProvider().id === "openfreemap-dark" && !/housenumber|ref|shield/.test(id))
+      if (provider.id === "openfreemap-dark" && !/housenumber|ref|shield/.test(id))
         map.setLayoutProperty(layer.id, "text-field", ["coalesce", ["get", "name:vi"], ["get", "name"], ["get", "name:en"]]);
     }
   }

@@ -47,6 +47,8 @@ import {
 import { searchResultHighlightState } from "./restaurant-markers";
 import type { MapTheme } from "@/lib/map-provider";
 
+import type { WalkingRoute } from "../model/walking-route";
+
 const DiscoveryMap = dynamic(() => import("./discovery-map"), { ssr: false });
 
 import { DiscoveryHeader, type DiscoveryView as View } from "./discovery-navigation";
@@ -88,6 +90,22 @@ export function FoodMap({ restaurants }: { restaurants: Restaurant[] }) {
   const [draftReturnOrigin, setDraftReturnOrigin] = useState(0),
     [bounds, setBounds] = useState<LngLatBounds | null>(null),
     [toast, setToast] = useState("");
+  const [walkingRoute, setWalkingRoute] = useState<WalkingRoute | null>(null);
+  const [routing, setRouting] = useState(false);
+  async function showWalkingRoute(destination: Restaurant) {
+    setRouting(true);
+    try {
+      const { previewWalkingRoute } = await import("../model/walking-route");
+      const route = await previewWalkingRoute(location.coordinate ?? origins[origin].coordinate, destination.coordinate);
+      setWalkingRoute(route);
+      setDetailOpen(false);
+      document.getElementById("discovery-map")?.scrollIntoView({ block: "nearest" });
+    } catch (error) {
+      notify(error instanceof Error ? error.message : "Không tính được tuyến đi bộ.");
+    } finally {
+      setRouting(false);
+    }
+  }
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [mapTheme, setMapTheme] = useState<MapTheme>("dark");
   const [dark, setDark] = useState(false),
@@ -618,6 +636,13 @@ export function FoodMap({ restaurants }: { restaurants: Restaurant[] }) {
             </div>
           </aside>
           <div className="map-workspace" id="discovery-map">
+            {walkingRoute && <div className="route-summary">
+              <div role="status"><strong>Tuyến đi bộ · Xem trước</strong><br />
+                {walkingRoute.metres} m · khoảng {Math.max(1, Math.ceil(walkingRoute.metres / 80))} phút trên mạng đường<br />
+                <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap</a>
+              </div>
+              <button className="icon-button" aria-label="Ẩn tuyến đi bộ" onClick={() => setWalkingRoute(null)}><X size={18} /></button>
+            </div>}
             {mapReady ? (
               <Suspense
                 fallback={
@@ -628,6 +653,7 @@ export function FoodMap({ restaurants }: { restaurants: Restaurant[] }) {
               >
                 <DiscoveryMap
                   theme={mapTheme}
+                  walkingRoute={walkingRoute}
                   restaurants={mapRestaurants}
                   selected={selected}
                   userCoordinate={location.coordinate}
@@ -982,20 +1008,11 @@ export function FoodMap({ restaurants }: { restaurants: Restaurant[] }) {
                   <ArrowRight size={18} />
                 </button>
               </div>
-              <a
-                className="text-button"
-                href={`https://www.google.com/maps/dir/?${new URLSearchParams({
-                  api: "1",
-                  destination: `${current.address}, Hà Nội, Việt Nam`,
-                  travelmode: "walking",
-                })}`}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
+              <button className="text-button" disabled={routing} onClick={() => void showWalkingRoute(current)}>
                 <NavigationArrow size={17} aria-hidden="true" />
-                Chỉ đường đi bộ trên Google Maps
-              </a>
-              <p className="helper">Địa chỉ hiện là dữ liệu mẫu. Hãy kiểm tra điểm đến trên Google Maps trước khi đi.</p>
+                {routing ? "Đang tính tuyến…" : "Xem tuyến đi bộ"}
+              </button>
+              <p className="helper">Đi từ {location.coordinate ? "vị trí của bạn" : origins[origin].name}. Điểm đến hiện dùng tọa độ mẫu.</p>
             </div>
           ) : null}
         </Modal>

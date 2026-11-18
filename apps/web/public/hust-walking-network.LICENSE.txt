@@ -1,0 +1,12 @@
+Walking network derived from OpenStreetMap data.
+© OpenStreetMap contributors, Open Database License (ODbL).
+https://www.openstreetmap.org/copyright
+https://opendatacommons.org/licenses/odbl/1-0/
+
+Source extract:
+https://api.openstreetmap.org/api/0.6/map.json?bbox=105.838,20.996,105.861,21.016
+
+The JSON contains longitude/latitude pairs and undirected edges indexed
+into those pairs. It includes selected local roads and footpaths and
+excludes ways marked private or closed to pedestrians. Coverage and access
+tags may be incomplete. The bundled JSON is the derived database.

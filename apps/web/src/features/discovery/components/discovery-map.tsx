@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import type { WalkingRoute } from "../model/walking-route";
 import { createPortal } from "react-dom";
 import {
   MapRestaurantMarker,
@@ -10,7 +11,7 @@ import {
   Map as LibreMap,
   Marker,
   setWorkerUrl,
-  type LngLatBounds,
+  LngLatBounds,
   type GeoJSONSource,
 } from "maplibre-gl";
 import {
@@ -28,6 +29,7 @@ interface Props {
   restaurants: Restaurant[];
   selected: string | null;
   theme: MapTheme;
+  walkingRoute: WalkingRoute | null;
   userCoordinate: [number, number] | null;
   onLocate: () => void;
   locationMessage: string;
@@ -74,6 +76,7 @@ export default function DiscoveryMap({
   restaurants,
   selected,
   theme,
+  walkingRoute,
   userCoordinate,
   onLocate,
   locationMessage,
@@ -307,6 +310,28 @@ export default function DiscoveryMap({
       .setLngLat(userCoordinate)
       .addTo(map.current);
   }, [userCoordinate, status]);
+  useEffect(() => {
+    const m = map.current;
+    if (!m || loadedMap.current !== m || status !== "ready" || !walkingRoute) return;
+    const coordinates = walkingRoute.coordinates;
+    m.addSource("walking-route", { type: "geojson", data: {
+      type: "Feature", properties: {},
+      geometry: { type: "LineString", coordinates: coordinates.length === 1 ? [...coordinates, ...coordinates] : coordinates },
+    } });
+    m.addLayer({ id: "walking-route", type: "line", source: "walking-route",
+      layout: { "line-cap": "round", "line-join": "round" },
+      paint: { "line-color": "#3285ef", "line-width": 5 },
+    });
+    const bounds = new LngLatBounds(coordinates[0], coordinates[0]);
+    for (const point of coordinates) bounds.extend(point);
+    m.fitBounds(bounds, { padding: 52, maxZoom: 17, duration: 0 });
+    return () => {
+      if (map.current !== m) return;
+      if (m.getLayer("walking-route")) m.removeLayer("walking-route");
+      if (m.getSource("walking-route")) m.removeSource("walking-route");
+    };
+  }, [walkingRoute, status, theme]);
+
   function locate() {
     if (!userCoordinate) { onLocate(); return; }
     map.current?.easeTo({ center: userCoordinate, zoom: 16, duration: 0 });
