@@ -84,7 +84,7 @@ export function ActiveMapRestaurantMarker({
       <span className="pin-thumbnail">
         <Image
           src={r.image}
-          alt={`Ảnh từ trang thông tin ${r.name}`}
+          alt={`Ảnh quán ${r.name}`}
           width={260}
           height={120}
           sizes="260px"

@@ -1,6 +1,7 @@
 import { Injectable, OnModuleDestroy, ServiceUnavailableException } from "@nestjs/common";
 import type { DataEnvelope, Restaurant } from "@hust-foodmap/contracts";
 import { Pool } from "pg";
+import { databaseUrl } from "../database-url";
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 
@@ -17,7 +18,7 @@ export class CatalogRepository implements OnModuleDestroy {
   private readonly localFile = resolve(process.env.DATA_DIR || resolve(__dirname, "../../../../data"), "catalog.json");
   private readonly pool = process.env.DATABASE_URL && !this.localSource && process.env.CATALOG_SOURCE !== "sample"
     ? new Pool({
-        connectionString: process.env.DATABASE_URL,
+        connectionString: databaseUrl(process.env.DATABASE_URL),
         max: 5,
         connectionTimeoutMillis: 16000,
         idleTimeoutMillis: 90000,
@@ -54,7 +55,8 @@ export class CatalogRepository implements OnModuleDestroy {
     if (!this.pool) throw new ServiceUnavailableException("Database catalog is not configured");
     try {
       const result = await this.pool.query<CatalogRow>(
-        `SELECT c.public_id, c.data_source, c.updated_at, c.payload || jsonb_build_object('crowd',crowd.level,'crowdAt',crowd.reported_at,'staff',crowd.staff,'phone',contact.phone) AS payload
+        `SELECT c.public_id, c.data_source, c.updated_at, (c.payload - 'sourceUrl' - 'sourceCheckedAt') || jsonb_build_object(
+           'crowd',crowd.level,'crowdAt',crowd.reported_at,'staff',crowd.staff,'phone',contact.phone) AS payload
          FROM foodmap.api_restaurant_catalog c LEFT JOIN foodmap.public_crowd crowd ON crowd.public_id=c.public_id LEFT JOIN foodmap.public_contacts contact ON contact.public_id=c.public_id
          ${id === undefined ? "" : "WHERE c.public_id = $1"}
          ORDER BY c.public_id`,

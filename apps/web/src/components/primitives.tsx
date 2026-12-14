@@ -103,7 +103,7 @@ export function RestaurantSidebarCard({
       >
         <Image
           src={r.image}
-          alt={`Ảnh từ trang thông tin ${r.name}`}
+          alt={`Ảnh quán ${r.name}`}
           width={104}
           height={106}
           sizes="104px"

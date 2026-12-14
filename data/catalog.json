@@ -1,0 +1,476 @@
+{
+  "data": [
+    {
+      "id": "banh-mi-nhu-y-tran-dai-nghia",
+      "menu": [],
+      "name": "Bánh Mì Như Ý - Trần Đại Nghĩa",
+      "open": true,
+      "wait": 0,
+      "walk": 0,
+      "crowd": null,
+      "hours": [
+        [
+          "07:00",
+          "21:00"
+        ]
+      ],
+      "image": "/images/restaurants/banh-mi-nhu-y-tran-dai-nghia.webp",
+      "plans": 0,
+      "price": 20000,
+      "rating": 0,
+      "reason": "",
+      "address": "222 Trần Đại Nghĩa, P. Đồng Tâm",
+      "reviews": 0,
+      "category": "Ăn nhanh",
+      "maxPrice": 30000,
+      "amenities": [],
+      "sourceUrl": "https://www.foody.vn/ha-noi/banh-mi-nhu-y-tran-dai-nghia",
+      "categories": [
+        "Ăn nhanh"
+      ],
+      "coordinate": [
+        105.842627,
+        20.992401
+      ],
+      "dataSource": "unverified",
+      "priceKnown": true,
+      "sourceCheckedAt": "2026-11-29T07:13:57.075098+00:00"
+    },
+    {
+      "id": "bun-ca-thai-binh-ta-quang-buu",
+      "menu": [],
+      "name": "Bún Cá Thái Bình - Tạ Quang Bửu",
+      "open": false,
+      "wait": 0,
+      "walk": 0,
+      "crowd": null,
+      "hours": [
+        [
+          "09:00",
+          "21:00"
+        ]
+      ],
+      "image": "/images/restaurants/bun-ca-thai-binh-ta-quang-buu.webp",
+      "plans": 0,
+      "price": 30000,
+      "rating": 0,
+      "reason": "",
+      "address": "27 Kiot 11 Tạ Quang Bửu, P. Bách Khoa",
+      "reviews": 0,
+      "category": "Bún & phở",
+      "maxPrice": 50000,
+      "amenities": [],
+      "sourceUrl": "https://www.foody.vn/ha-noi/bun-ca-thai-binh-ta-quang-buu",
+      "categories": [
+        "Bún & phở"
+      ],
+      "coordinate": [
+        105.848812,
+        21.002554
+      ],
+      "dataSource": "unverified",
+      "priceKnown": true,
+      "sourceCheckedAt": "2026-11-29T07:13:57.341284+00:00"
+    },
+    {
+      "id": "chao-bach-khoa-le-thanh-nghi",
+      "menu": [],
+      "name": "Cháo Bách Khoa - Lê Thanh Nghị",
+      "open": false,
+      "wait": 0,
+      "walk": 0,
+      "crowd": null,
+      "hours": [
+        [
+          "15:00",
+          "21:00"
+        ]
+      ],
+      "image": "/images/restaurants/chao-bach-khoa-le-thanh-nghi.webp",
+      "plans": 0,
+      "price": 10000,
+      "rating": 0,
+      "reason": "",
+      "address": "Đối Diện Ngõ 17 Lê Thanh Nghị",
+      "reviews": 0,
+      "category": "Ăn nhanh",
+      "maxPrice": 30000,
+      "amenities": [],
+      "sourceUrl": "https://www.foody.vn/ha-noi/chao-bach-khoa-le-thanh-nghi",
+      "categories": [
+        "Ăn nhanh"
+      ],
+      "coordinate": [
+        105.849952,
+        21.003368
+      ],
+      "dataSource": "unverified",
+      "priceKnown": true,
+      "sourceCheckedAt": "2026-11-29T07:13:57.957169+00:00"
+    },
+    {
+      "id": "chao-suon-bach-khoa-ta-quang-buu",
+      "menu": [],
+      "name": "Cháo Sườn Bách Khoa - Tạ Quang Bửu",
+      "open": false,
+      "wait": 0,
+      "walk": 0,
+      "crowd": null,
+      "hours": [
+        [
+          "15:00",
+          "20:00"
+        ]
+      ],
+      "image": "/images/restaurants/chao-suon-bach-khoa-ta-quang-buu.webp",
+      "plans": 0,
+      "price": 10000,
+      "rating": 0,
+      "reason": "",
+      "address": "Ngõ 17 Tạ Quang Bửu",
+      "reviews": 0,
+      "category": "Ăn nhanh",
+      "maxPrice": 15000,
+      "amenities": [],
+      "sourceUrl": "https://www.foody.vn/ha-noi/chao-suon-bach-khoa-ta-quang-buu",
+      "categories": [
+        "Ăn nhanh"
+      ],
+      "coordinate": [
+        105.847864,
+        21.003547
+      ],
+      "dataSource": "unverified",
+      "priceKnown": true,
+      "sourceCheckedAt": "2026-11-29T07:13:58.188812+00:00"
+    },
+    {
+      "id": "co-khanh-bun-ca",
+      "menu": [],
+      "name": "Cô Khanh - Bún Cá",
+      "open": true,
+      "wait": 0,
+      "walk": 0,
+      "crowd": null,
+      "hours": [
+        [
+          "06:30",
+          "20:00"
+        ]
+      ],
+      "image": "/images/restaurants/co-khanh-bun-ca.webp",
+      "plans": 0,
+      "price": 30000,
+      "rating": 0,
+      "reason": "",
+      "address": "101A K3 Bách Khoa, Ngõ 48 Tạ Quang Bửu",
+      "reviews": 0,
+      "category": "Bún & phở",
+      "maxPrice": 45000,
+      "amenities": [],
+      "sourceUrl": "https://www.foody.vn/ha-noi/co-khanh-bun-ca",
+      "categories": [
+        "Bún & phở"
+      ],
+      "coordinate": [
+        105.849425,
+        21.001091
+      ],
+      "dataSource": "unverified",
+      "priceKnown": true,
+      "sourceCheckedAt": "2026-11-29T07:13:56.692952+00:00"
+    },
+    {
+      "id": "com-sinh-vien-78-ngo-tu-do",
+      "menu": [],
+      "name": "Cơm Sinh Viên 78 - Ngõ Tự Do",
+      "open": false,
+      "wait": 0,
+      "walk": 0,
+      "crowd": null,
+      "hours": [
+        [
+          "09:00",
+          "14:00"
+        ],
+        [
+          "16:00",
+          "21:00"
+        ]
+      ],
+      "image": "/images/restaurants/com-sinh-vien-78-ngo-tu-do.webp",
+      "plans": 0,
+      "price": 30000,
+      "rating": 0,
+      "reason": "",
+      "address": "78 Ngõ Tự Do, Trần Đại Nghĩa, P. Đồng Tâm",
+      "reviews": 0,
+      "category": "Cơm",
+      "maxPrice": 100000,
+      "amenities": [],
+      "sourceUrl": "https://www.foody.vn/ha-noi/com-sinh-vien-78-ngo-tu-do",
+      "categories": [
+        "Cơm"
+      ],
+      "coordinate": [
+        105.846347,
+        20.99739
+      ],
+      "dataSource": "unverified",
+      "priceKnown": true,
+      "sourceCheckedAt": "2026-12-10T01:15:29.446623+00:00"
+    },
+    {
+      "id": "com-tho-bach-khoa-ta-quang-buu",
+      "menu": [],
+      "name": "Cơm Thố Bách Khoa - Tạ Quang Bửu",
+      "open": false,
+      "wait": 0,
+      "walk": 0,
+      "crowd": null,
+      "hours": [
+        [
+          "10:15",
+          "14:45"
+        ],
+        [
+          "17:00",
+          "21:30"
+        ]
+      ],
+      "image": "/images/restaurants/com-tho-bach-khoa-ta-quang-buu.webp",
+      "plans": 0,
+      "price": 25000,
+      "rating": 0,
+      "reason": "",
+      "address": "111 K2 Ngõ 48 Tạ Quang Bửu, P. Bách Khoa",
+      "reviews": 0,
+      "category": "Cơm",
+      "maxPrice": 50000,
+      "amenities": [],
+      "sourceUrl": "https://www.foody.vn/ha-noi/com-tho-bach-khoa-ta-quang-buu",
+      "categories": [
+        "Cơm"
+      ],
+      "coordinate": [
+        105.849217,
+        21.001197
+      ],
+      "dataSource": "unverified",
+      "priceKnown": true,
+      "sourceCheckedAt": "2026-11-29T07:13:56.464294+00:00"
+    },
+    {
+      "id": "dakgalbi-tiem-ga-ran-han-quoc-tran-dai-nghia",
+      "menu": [],
+      "name": "Dakgalbi - Tiệm Gà Rán Hàn Quốc - Trần Đại Nghĩa",
+      "open": false,
+      "wait": 0,
+      "walk": 0,
+      "crowd": null,
+      "hours": [
+        [
+          "09:30",
+          "22:00"
+        ]
+      ],
+      "image": "/images/restaurants/dakgalbi-tiem-ga-ran-han-quoc-tran-dai-nghia.webp",
+      "plans": 0,
+      "price": 50000,
+      "rating": 0,
+      "reason": "",
+      "address": "259 P. Trần Đại Nghĩa, P.Đồng Tâm",
+      "reviews": 0,
+      "category": "Ăn nhanh",
+      "maxPrice": 300000,
+      "amenities": [],
+      "sourceUrl": "https://www.foody.vn/ha-noi/dakgalbi-tiem-ga-ran-han-quoc-tran-dai-nghia",
+      "categories": [
+        "Ăn nhanh"
+      ],
+      "coordinate": [
+        105.846065,
+        20.997074
+      ],
+      "dataSource": "unverified",
+      "priceKnown": true,
+      "sourceCheckedAt": "2026-12-10T01:15:29.485952+00:00"
+    },
+    {
+      "id": "huy-go-cook-com-han-quoc",
+      "menu": [],
+      "name": "Huy Go Cook - Cơm Hàn Quốc",
+      "open": null,
+      "wait": 0,
+      "walk": 0,
+      "crowd": null,
+      "hours": null,
+      "image": "/images/restaurants/huy-go-cook-com-han-quoc.webp",
+      "plans": 0,
+      "price": 39000,
+      "rating": 0,
+      "reason": "",
+      "address": "257 Phố Trần Đại Nghĩa, P. Đồng Tâm",
+      "reviews": 0,
+      "category": "Cơm",
+      "maxPrice": 59000,
+      "amenities": [],
+      "sourceUrl": "https://www.foody.vn/ha-noi/huy-go-cook-com-han-quoc",
+      "categories": [
+        "Cơm"
+      ],
+      "coordinate": [
+        105.84601,
+        20.997069
+      ],
+      "dataSource": "unverified",
+      "priceKnown": true,
+      "sourceCheckedAt": "2026-12-10T01:15:29.475452+00:00"
+    },
+    {
+      "id": "mukbang-do-an-han-quoc-tran-dai-nghia",
+      "menu": [],
+      "name": "Mukbang - Đồ Ăn Hàn Quốc - Trần Đại Nghĩa",
+      "open": false,
+      "wait": 0,
+      "walk": 0,
+      "crowd": null,
+      "hours": [
+        [
+          "09:30",
+          "21:30"
+        ]
+      ],
+      "image": "/images/restaurants/mukbang-do-an-han-quoc-tran-dai-nghia.webp",
+      "plans": 0,
+      "price": 0,
+      "rating": 0,
+      "reason": "",
+      "address": "239 Trần Đại Nghĩa, P. Đồng Tâm",
+      "reviews": 0,
+      "category": "Ăn nhanh",
+      "maxPrice": 0,
+      "amenities": [],
+      "sourceUrl": "https://www.foody.vn/ha-noi/mukbang-do-an-han-quoc-tran-dai-nghia",
+      "categories": [
+        "Ăn nhanh"
+      ],
+      "coordinate": [
+        105.846059,
+        20.997478
+      ],
+      "dataSource": "unverified",
+      "priceKnown": false,
+      "sourceCheckedAt": "2026-12-10T01:15:29.562172+00:00"
+    },
+    {
+      "id": "nha-an-bach-khoa",
+      "menu": [],
+      "name": "Nhà Ăn Bách Khoa",
+      "open": false,
+      "wait": 0,
+      "walk": 0,
+      "crowd": null,
+      "hours": [
+        [
+          "09:00",
+          "22:00"
+        ]
+      ],
+      "image": "/images/restaurants/nha-an-bach-khoa.webp",
+      "plans": 0,
+      "price": 20000,
+      "rating": 0,
+      "reason": "",
+      "address": "3B Tạ Quang Bửu,Bách Khoa,Hai Bà Trưng,Hà Nội",
+      "reviews": 0,
+      "category": "Cơm",
+      "maxPrice": 50000,
+      "amenities": [],
+      "sourceUrl": "https://www.foody.vn/ha-noi/nha-an-bach-khoa",
+      "categories": [
+        "Cơm"
+      ],
+      "coordinate": [
+        105.84708,
+        21.00603
+      ],
+      "dataSource": "unverified",
+      "priceKnown": true,
+      "sourceCheckedAt": "2026-11-29T07:13:56.248479+00:00"
+    },
+    {
+      "id": "phuc-long-coffee-tea-tran-dai-nghia",
+      "menu": [],
+      "name": "Phúc Long Trần Đại Nghĩa",
+      "open": null,
+      "wait": 0,
+      "walk": 0,
+      "crowd": null,
+      "hours": null,
+      "image": "/images/restaurants/phuc-long-coffee-tea-tran-dai-nghia.webp",
+      "plans": 0,
+      "price": 45000,
+      "rating": 0,
+      "reason": "",
+      "address": "69 Trần Đại Nghĩa, P. Bách Khoa",
+      "reviews": 0,
+      "category": "Đồ uống",
+      "maxPrice": 60000,
+      "amenities": [],
+      "sourceUrl": "https://www.foody.vn/ha-noi/phuc-long-coffee-tea-tran-dai-nghia",
+      "categories": [
+        "Đồ uống"
+      ],
+      "coordinate": [
+        105.845447,
+        21.006492
+      ],
+      "dataSource": "unverified",
+      "priceKnown": true,
+      "sourceCheckedAt": "2026-11-29T07:13:58.110423+00:00"
+    },
+    {
+      "id": "quan-com-76-ngo-tu-do",
+      "menu": [],
+      "name": "Quán Cơm 76 - Ngõ Tự Do",
+      "open": false,
+      "wait": 0,
+      "walk": 0,
+      "crowd": null,
+      "hours": [
+        [
+          "09:30",
+          "14:00"
+        ],
+        [
+          "17:00",
+          "20:30"
+        ]
+      ],
+      "image": "/images/restaurants/quan-com-76-ngo-tu-do.webp",
+      "plans": 0,
+      "price": 35000,
+      "rating": 0,
+      "reason": "",
+      "address": "76 Ngõ Tự Do, Trần Đại Nghĩa, P. Đồng Tâm",
+      "reviews": 0,
+      "category": "Cơm",
+      "maxPrice": 50000,
+      "amenities": [],
+      "sourceUrl": "https://www.foody.vn/ha-noi/quan-com-76-ngo-tu-do",
+      "categories": [
+        "Cơm"
+      ],
+      "coordinate": [
+        105.846319,
+        20.997374
+      ],
+      "dataSource": "unverified",
+      "priceKnown": true,
+      "sourceCheckedAt": "2026-12-10T01:15:29.428405+00:00"
+    }
+  ],
+  "source": "unverified",
+  "updatedAt": "2026-12-10T01:16:50.062Z"
+}

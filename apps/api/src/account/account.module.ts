@@ -45,6 +45,7 @@ import {
 } from "node:crypto";
 import { promisify } from "node:util";
 import { Pool } from "pg";
+import { databaseUrl } from "../database-url";
 
 const scrypt = promisify(scryptCallback);
 const digest = (s: string) => createHash("sha256").update(s).digest("hex");
@@ -97,7 +98,7 @@ class CrowdDto {
 export class AccountService implements OnModuleDestroy {
   private readonly pool = process.env.DATABASE_URL
     ? new Pool({
-        connectionString: process.env.DATABASE_URL,
+        connectionString: databaseUrl(process.env.DATABASE_URL),
         max: 5,
         connectionTimeoutMillis: 16000,
         idleTimeoutMillis: 90000,

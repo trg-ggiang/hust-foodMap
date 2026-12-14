@@ -164,7 +164,7 @@ export function selectDiscoveryRestaurants(
     (state.view !== "saved" || saved.has(restaurant.id))
     && matchesFoodGroup(restaurant, state.category)
     && (!query || normalizeText(
-      `${restaurant.name} ${restaurant.category} ${restaurant.categories?.join(" ") ?? ""} ${restaurant.address} ${restaurant.menu.map((item) => item.name).join(" ")}`,
+      `${restaurant.name} ${restaurant.category} ${restaurant.categories?.join(" ") ?? ""} ${restaurant.address} ${restaurant.reason} ${restaurant.menu.map((item) => item.name).join(" ")}`,
     ).includes(query))
     && (restaurant.priceKnown === false
       ? filters.budget === defaultFilters.budget
@@ -178,7 +178,7 @@ export function selectDiscoveryRestaurants(
     && (!options.bounds || options.bounds.contains(restaurant.coordinate)),
   ).sort((a, b) => {
     switch (state.sort) {
-      case "price": return a.price - b.price;
+      case "price": return Number(a.priceKnown===false)-Number(b.priceKnown===false) || a.price - b.price;
       case "walk": return getWalkingMinutes(a, origin, options.position) - getWalkingMinutes(b, origin, options.position);
       case "fast": return getMealMinutes(a, origin, returnOrigin, options.position) - getMealMinutes(b, origin, returnOrigin, options.position);
       default: return b.rating - a.rating;

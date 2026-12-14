@@ -24,7 +24,8 @@ import {
   ArrowClockwise,
   ForkKnife,
 } from "@phosphor-icons/react";
-import { applyDarkMapTheme, getMapProvider, type MapTheme } from "@/lib/map-provider";
+import {loadNetwork} from "../model/walking-route";
+import { campusStyle, type MapTheme } from "@/lib/map-provider";
 import { type Restaurant } from "@/lib/data";
 
 interface Props {
@@ -134,7 +135,7 @@ export default function DiscoveryMap({
     [layer, setLayer] = useState(false);
   useEffect(() => {
     if (!container.current) return;
-    const provider = getMapProvider(theme);
+
     let m: LibreMap;
     setStatus("loading");
     setPins([]);
@@ -142,12 +143,12 @@ export default function DiscoveryMap({
     try {
       m = new LibreMap({
         container: container.current,
-        style: provider.getStyle(),
+        style: campusStyle(theme),
         center: camera.current?.center ?? [105.8482, 21.0052],
         zoom: camera.current?.zoom ?? 15.9,
-        minZoom: provider.illustrative ? 13 : 3,
+        minZoom: 13,
         maxZoom: 18,
-        attributionControl: provider.illustrative ? false : { compact: false },
+        attributionControl: { compact: false },
         dragRotate: false,
         pitchWithRotate: false,
       });
@@ -157,10 +158,14 @@ export default function DiscoveryMap({
     }
     map.current = m;
     m.on("load", () => {
-      if (theme === "dark") applyDarkMapTheme(m);
+      void loadNetwork().then(({coords,edges})=>{
+        if(map.current!==m)return;
+        m.getSource<GeoJSONSource>("streets")?.setData({
+          type:"MultiLineString",coordinates:edges.map(([a,b])=>[coords[a],coords[b]])
+        });
+      }).catch(()=>{if(map.current===m)setStatus("error");});
       loadedMap.current = m;
       setStatus("ready");
-      if (provider.illustrative)
         labels.forEach((l) => {
           const el = document.createElement("div");
           el.className = `map-label ${l.kind}`;
@@ -417,9 +422,7 @@ export default function DiscoveryMap({
           Khu vực Bách khoa, Hà Nội
         </span>
         <span className="map-mode">
-          {getMapProvider(theme).illustrative
-            ? "Bản đồ minh họa"
-            : "Bản đồ đường phố"}
+          Bản đồ đi bộ
         </span>
       </div>
       {status === "ready" ? (
@@ -476,9 +479,7 @@ export default function DiscoveryMap({
         <div className="layer-info">
           <strong>Bản đồ khu vực HUST</strong>
           <p>
-            {getMapProvider(theme).illustrative
-              ? "Bản đồ minh họa ngoại tuyến. Vị trí quán là dữ liệu mẫu, không dùng để dẫn đường."
-              : "Bản đồ đường phố. Tọa độ theo nguồn quán; thời gian đi bộ là ước tính khoảng cách."}
+            Mạng đường đi bộ quanh Bách Khoa. Thời gian di chuyển là ước tính.
           </p>
         </div>
       ) : null}
@@ -487,9 +488,6 @@ export default function DiscoveryMap({
         <span><i className="plan-swatch" data-demand="low" /> Dưới {BUSY_PLAN_THRESHOLD} người</span>
         <span>Dự định đến</span>
       </div>
-      {getMapProvider(theme).illustrative ? (
-        <div className="map-attribution">MapLibre | {getMapProvider(theme).name}</div>
-      ) : null}
     </section>
   );
 }

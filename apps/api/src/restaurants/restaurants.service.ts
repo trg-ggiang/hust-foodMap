@@ -33,7 +33,7 @@ export class RestaurantsService {
         (r) =>
           (!q ||
             normalize(
-              `${r.name} ${r.category} ${r.categories?.join(" ") ?? ""} ${r.address} ${r.menu.map((m) => m.name).join(" ")}`,
+              `${r.name} ${r.category} ${r.categories?.join(" ") ?? ""} ${r.address} ${r.reason} ${r.menu.map((m) => m.name).join(" ")}`,
             ).includes(q)) &&
           (!query.category || matchesFoodGroup(r, query.category)) &&
           (query.maxPrice === undefined || (r.priceKnown !== false && r.price <= query.maxPrice)) &&

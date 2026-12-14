@@ -3,7 +3,7 @@ type Network = { coords: Point[]; edges: [number, number][] };
 export type WalkingRoute = { coordinates: Point[]; metres: number };
 
 let network: Promise<Network> | undefined;
-function loadNetwork() {
+export function loadNetwork() {
   return network ??= fetch("/hust-walking-network.json").then(response => {
     if (!response.ok) throw Error("Không tải được mạng đường đi bộ.");
     return response.json() as Promise<Network>;

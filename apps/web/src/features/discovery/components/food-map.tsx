@@ -107,8 +107,7 @@ export function FoodMap({ restaurants: initialRestaurants }: { restaurants: Rest
   const [hovered, setHovered] = useState<string | null>(null);
   const [detailOpen, setDetailOpen] = useState(false),
     [planOpen, setPlanOpen] = useState(false),
-    [accountOpen, setAccountOpen] = useState(false),
-    [infoOpen, setInfoOpen] = useState(false);
+    [accountOpen, setAccountOpen] = useState(false);
   const [draftReturnOrigin, setDraftReturnOrigin] = useState(0),
     [bounds, setBounds] = useState<LngLatBounds | null>(null),
     [toast, setToast] = useState("");
@@ -509,7 +508,7 @@ export function FoodMap({ restaurants: initialRestaurants }: { restaurants: Rest
                         width={340}
                         height={170}
                         sizes="400px"
-                        alt="Ảnh quán từ nguồn công khai"
+                        alt="Ảnh quán"
                       />
                       <p>
                         <Clock size={17} />
@@ -633,7 +632,6 @@ export function FoodMap({ restaurants: initialRestaurants }: { restaurants: Rest
                 />
               )}
             </div>
-            <div className="demo-notice"><Info size={16}/><span>Thông tin từ nguồn công khai.</span><button onClick={()=>setInfoOpen(true)}>Nguồn dữ liệu</button></div>
           </aside>
           <div className="map-workspace" id="discovery-map">
             <div className="mobile-map-toolbar"><button className="secondary-button" onClick={closeMobileMap}><ArrowRight size={18} style={{transform:'rotate(180deg)'}}/>Danh sách</button><button className="secondary-button" onClick={()=>{setDraft(filters);setDraftReturnOrigin(returnOrigin);setFilterOpen(true);}}><SlidersHorizontal size={18}/>Bộ lọc</button>{current&&<button className="primary-button" onClick={()=>setDetailOpen(true)}>Chi tiết quán</button>}</div>
@@ -881,7 +879,7 @@ export function FoodMap({ restaurants: initialRestaurants }: { restaurants: Rest
         </Modal>
         <Modal
           title={current?.name || "Chi tiết quán"}
-          description="Thông tin công khai của quán. Giá và giờ có thể thay đổi."
+          description="Giá và giờ mở cửa có thể thay đổi."
           open={detailOpen}
           onOpenChange={setDetailOpen}
         >
@@ -893,7 +891,7 @@ export function FoodMap({ restaurants: initialRestaurants }: { restaurants: Rest
                 width={480}
                 height={210}
                 sizes="480px"
-                alt="Ảnh quán từ nguồn công khai"
+                alt="Ảnh quán"
               />
               <div className="mobile-restaurant-actions">
                 <button type="button" className="primary-button" disabled={routing}
@@ -951,9 +949,9 @@ export function FoodMap({ restaurants: initialRestaurants }: { restaurants: Rest
                 </p>
                 <small>Ước tính từ khoảng cách, 15 phút ăn và 5 phút dự phòng. {current.wait>0?'':'Chưa bao gồm thời gian chờ vì chưa có dữ liệu.'}</small>
               </div>
-              {current.sourceUrl&&<div className="source-card"><strong>Nguồn thông tin quán</strong><a href={current.sourceUrl} target="_blank" rel="noreferrer">Mở trang nguồn <ArrowRight size={16}/></a><small>Đối chiếu {current.sourceCheckedAt?new Date(current.sourceCheckedAt).toLocaleDateString('vi-VN'):''}. Khoảng giá tham khảo, không phải giá từng món.</small></div>}
-              <h3>Thực đơn</h3>
-              {!current.menu.length&&<p className="helper">Chưa có thực đơn chi tiết được xác nhận. Xem nguồn của quán để kiểm tra món và giá hiện tại.</p>}
+              {current.reason&&<p className="helper">{current.reason}</p>}
+              {current.menu.length>0&&<h3>Thực đơn</h3>}
+              {!current.menu.length&&!current.reason&&<p className="helper">Quán chưa cập nhật thực đơn.</p>}
               <div className="menu-list">
                 {current.menu.map((d) => (
                   <div key={d.name}>
@@ -1020,8 +1018,7 @@ export function FoodMap({ restaurants: initialRestaurants }: { restaurants: Rest
                 <NavigationArrow size={17} aria-hidden="true" />
                 {routing ? "Đang tính tuyến…" : "Xem tuyến đi bộ"}
               </button>
-              <p className="helper">Đi từ {location.coordinate ? "vị trí của bạn" : origins[origin].name}. Tọa độ theo nguồn thông tin quán.</p>
-              <a className="external-directions" target="_blank" rel="noreferrer" href={`https://www.google.com/maps/dir/?api=1&destination=${current.coordinate[1]},${current.coordinate[0]}&travelmode=walking`}>Mở chỉ đường trên Google Maps <ArrowRight size={17}/></a>
+              <p className="helper">Đi từ {location.coordinate ? "vị trí của bạn" : origins[origin].name}.</p>
             </div>
           ) : null}
         </Modal>
@@ -1084,9 +1081,6 @@ export function FoodMap({ restaurants: initialRestaurants }: { restaurants: Rest
         <Modal title={signedIn?'Tài khoản của bạn':'Chào bạn đến với FoodMap'} open={accountOpen} onOpenChange={setAccountOpen}>
           <AccountPanel state={account} onReport={()=>void refreshCatalog()} onChange={state=>{accountVersion.current++;setAccount(state);setAccountOpen(false);notify(state.user?'Đã đăng nhập. Chào '+state.user.name+'!':'Đã đăng xuất.');}}/>
           {!signedIn&&<a className="auth-page-link" href="/dang-nhap">Mở trang đăng nhập</a>}
-        </Modal>
-        <Modal title="Nguồn dữ liệu" description="Thông tin quán được tổng hợp từ các trang công khai, có liên kết đối chiếu tại từng quán." open={infoOpen} onOpenChange={setInfoOpen}>
-          <div className="info-content"><p>Tên quán, địa chỉ, tọa độ, giờ và khoảng giá được lưu trong database cùng nguồn và ngày đối chiếu. Giá và giờ có thể thay đổi, hãy kiểm tra với quán trước khi đi.</p><p>Đánh giá và số người dự định đến chỉ lấy từ người dùng FoodMap. Dữ liệu được cập nhật lại mỗi 30 giây và sau thao tác. Ảnh quán lấy từ nguồn được dẫn ở phần chi tiết.</p><p>Thời gian đi bộ là ước tính từ khoảng cách; tuyến xem trước dùng dữ liệu đường OpenStreetMap. Kế hoạch không phải đặt bàn và thao tác đánh dấu đến không xác minh vị trí.</p></div>
         </Modal>
         <div
           className={`toast ${toast ? "visible" : ""}`}

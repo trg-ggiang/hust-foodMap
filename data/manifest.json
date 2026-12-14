@@ -1,0 +1,16 @@
+{
+  "exportedAt": "2026-12-10T01:16:50.062Z",
+  "source": "public-listings",
+  "restaurants": 13,
+  "privateUserDataExported": false,
+  "files": [
+    "catalog.json",
+    "real-restaurants.json",
+    "source-records.json"
+  ],
+  "historicalDemoArtifacts": [
+    "foodmap-fresh-install.sql",
+    "foodmap-local-postgres.tar.gz"
+  ],
+  "databaseMigrations": 9
+}
