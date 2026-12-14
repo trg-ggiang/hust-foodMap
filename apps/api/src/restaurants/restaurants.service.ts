@@ -4,6 +4,11 @@ import { matchesFoodGroup } from "@hust-foodmap/contracts/food-groups";
 import { restaurants } from "./restaurant.fixtures";
 import { RestaurantQueryDto } from "./restaurant-query.dto";
 import { CatalogRepository } from "./catalog.repository";
+const sampleCatalog = {
+  source: "sample" as const,
+  updatedAt: null,
+  data: restaurants.map((restaurant) => ({ ...restaurant, dataSource: "sample" })),
+};
 const normalize = (value: string) =>
   value
     .normalize("NFD")
@@ -16,7 +21,7 @@ export class RestaurantsService {
   async reviews(id:string) {await this.get(id);return {data:await this.catalog.reviews(id)};}
   async list(query: RestaurantQueryDto): Promise<DataEnvelope<Restaurant[]>> {
     const envelope = process.env.CATALOG_SOURCE === 'sample'
-      ? { source: "sample" as const, updatedAt: null, data: restaurants }
+      ? sampleCatalog
       : await this.catalog.load();
     const q = normalize(query.q || "");
     return {
@@ -36,7 +41,7 @@ export class RestaurantsService {
   }
   async get(id: string): Promise<DataEnvelope<Restaurant>> {
     const envelope = process.env.CATALOG_SOURCE === 'sample'
-      ? { source: "sample" as const, updatedAt: null, data: restaurants }
+      ? sampleCatalog
       : await this.catalog.load(id);
     const restaurant = envelope.data.find((r) => r.id === id);
     if (!restaurant) throw new NotFoundException("Restaurant not found");

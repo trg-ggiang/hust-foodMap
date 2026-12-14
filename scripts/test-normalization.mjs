@@ -1,14 +1,9 @@
+import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import {PGlite} from '@electric-sql/pglite';
+import {initialize,PGlite} from './test-db.mjs';
 const db=new PGlite();
 try {
- await db.exec('CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role; CREATE ROLE foodmap_backend;');
- for(const name of ['001_phase1.sql','002_catalog.sql','003_restaurant_sources.sql','004_supabase_catalog_security.sql','006_application.sql','007_account_variable_resolution.sql','008_public_activity.sql','009_plan_interval_expiry.sql','010_normalize_3nf.sql','011_normalized_view_function_access.sql','012_restaurant_admin.sql','013_restaurant_listing_imports.sql','014_mvp.sql','015_staff.sql']) {
-  await db.exec(fs.readFileSync(new URL('../database/'+name,import.meta.url),'utf8'));
-  console.log('Applied locally: '+name);
- }
- await db.exec('GRANT foodmap_catalog_reader TO foodmap_backend');
+ await initialize(db);
  const q=async(sql,args=[])=>(await db.query(sql,args)).rows;
  assert.equal((await q("select count(*)::int n from pg_tables where schemaname='foodmap'"))[0].n,34);
  assert.equal((await q("select count(*)::int n from information_schema.columns where table_schema='foodmap' and ((table_name='visit_plans' and column_name='expires_at') or (table_name='favorite_dishes' and column_name='restaurant_id') or (table_name='review_reconsideration_requests' and column_name='requested_by'))"))[0].n,0);
@@ -50,7 +45,7 @@ try {
  assert.equal((await adminCatalog(null)).drafts[0].name,draft.name);
  const complete={...draft,phone:'0900000000',status:'active',latitude:21,longitude:105,duration:45,priceMin:20000,priceMax:30000,
   categories:['Cơm','Món Hàn'],hours:[['09:00','12:00'],['14:00','20:00']],
-  photo:'UklGRiIAAABXRUJQVlA4IBYAAAAwAQCdASoBAAEAAUAmJaQAA3AA/v89WAAAAA=='};
+  photo:readFileSync(new URL('../apps/web/public/images/foodmap-icon.webp',import.meta.url)).toString('base64')};
  const published=await adminCatalog(complete);
  const entry=(await adminCatalog(null)).restaurants.find(item=>item.id===published.id);
  assert.equal(entry.id,published.id);
@@ -82,6 +77,9 @@ try {
  await report('a'.repeat(64),true);
  const crowd=(await q('select * from foodmap.public_crowd where public_id=$1',[entry.slug]))[0];
  assert.ok(crowd.staff && crowd.reported_at);
+ await db.exec("RESET ROLE; UPDATE foodmap.crowd_reports SET reported_at=now()-interval '121 minutes'; SET ROLE foodmap_backend");
+ assert.equal((await q('select * from foodmap.public_crowd where public_id=$1',[entry.slug])).length,0);
+ console.log('PASS: crowd reports expire after two hours');
  console.log('PASS: OTP, replay rejection, verified photo review, phone and staff crowd reports');
  assert.deepEqual(entry.categories,complete.categories);
  assert.deepEqual(entry.hours,complete.hours);

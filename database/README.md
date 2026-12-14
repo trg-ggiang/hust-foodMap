@@ -1,6 +1,6 @@
 # PostgreSQL — HUST FoodMap giai đoạn 1
 
-> Cập nhật29/11/2026: đã triển khai5 migration lên Supabase,25bảng/6view,6quán/13món/4nguồn; RLS và runtime chỉ đọc đã verify qua TLS và HTTP thực tế. Có snapshot và DB local trong `data/`. Xem [DEPLOYMENT.md](DEPLOYMENT.md) và evidence `output/database/`. Những mô tả “chưa nối backend/chưa có RLS/chưa triển khai” bên dưới là lịch sử của migration001, không còn là trạng thái triển khai hiện tại.
+> Tại ngày 14/12/2026, schema foodmap đã có migration đến 015. Phần dưới mô tả giai đoạn đầu. Xem [hướng dẫn MVP](../MVP.md) để kiểm thử cục bộ và cấu hình ứng dụng. Không chạy seed mẫu trên Supabase đang phục vụ người dùng.
 
 Thiết kế đối chiếu với [phạm vi giai đoạn 1](../doc/farse%201.md). Chạy
 `001_phase1.sql` trước, sau đó chạy [002_catalog.sql](002_catalog.sql)

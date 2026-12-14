@@ -1,4 +1,4 @@
-﻿# HUST FoodMap · Chạy thử và nghiệm thu
+# HUST FoodMap · Chạy thử và nghiệm thu
 
 ## Cấu hình
 
@@ -52,3 +52,11 @@ npx @playwright/cli run-code --filename scripts/mvp-browser-check.js
 npx @playwright/cli close
 ```
 
+
+## Kiểm tra sau tích hợp ngày 14/12/2026
+
+- Chạy `npm run mail:check` để xác thực Gmail mà không gửi thư. Đọc cấu hình từ môi trường hoặc `apps/api/.env`. Cần thử hộp thư sinh viên do nhóm kiểm soát để xác nhận thư đến.
+- Chạy `npm run app:test` để dựng API trên cổng ngẫu nhiên, dùng PostgreSQL trong bộ nhớ và giả lập thư OTP. Lệnh cũ `npm run app:test-live` cũng chạy bài cô lập này. Không cần DIRECT_URL hay máy chủ đang chạy.
+- Dùng `node --env-file=apps/api/.env scripts/catalog-audit.mjs` trên máy quản trị để xuất danh sách thiếu dữ liệu và nguồn chờ vào `output/catalog-audit.json`. Script dùng transaction chỉ đọc. Không cung cấp DIRECT_URL cho web.
+- Khi chạy song song, giữ GR2 ở cổng 3000 và 3001. Trong bản thường, đặt `PORT=3100` ở `apps/api/.env` và `API_INTERNAL_URL=http://127.0.0.1:3100` ở `apps/web/.env.local` trước khi chạy `npm run build`, rồi chạy `npm run start:local`. Mở http://127.0.0.1:3101. Để kiểm tra API này trong PowerShell, chạy `$env:PORT=3100` rồi `npm run db:test-live`. Dùng hồ sơ trình duyệt riêng nếu cần thử hai tài khoản vì cookie có thể dùng chung giữa các cổng.
+- Trước khi triển khai, xác nhận OTP thật, kiểm tra bàn phím và chọn ảnh trên điện thoại, phân công đúng nhân viên và thử hai thiết bị. Chưa có URL HTTPS công khai.

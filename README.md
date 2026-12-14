@@ -1,6 +1,6 @@
 # HUST FoodMap - Next.js + React + NestJS
 
-Bản ứng dụng hiện tại dùng Supabase, 13 quán lấy từ nguồn công khai và tài khoản thật. Hướng dẫn chi tiết và phạm vi đã kiểm thử: [APP_READY.md](APP_READY.md). Trang đăng nhập: `/dang-nhap`. Điện thoại mở danh sách trước, có nút riêng để xem bản đồ.
+Bản ứng dụng hiện tại dùng Supabase, 13 quán lấy từ nguồn công khai và tài khoản thật. Hướng dẫn chi tiết và phạm vi đã kiểm thử: [MVP.md](MVP.md). Trang đăng nhập: `/dang-nhap`. Điện thoại mở danh sách trước, có nút riêng để xem bản đồ.
 
 Ứng dụng tìm quán ăn cho sinh viên HUST. Frontend Next.js App Router và backend NestJS chạy độc lập trong npm workspace, dùng chung các kiểu dữ liệu TypeScript. React xử lý tìm kiếm, bộ lọc, sidebar và bản đồ tương tác.
 
@@ -87,7 +87,7 @@ Next.js tải catalog từ API NestJS trên server, sau đó React tìm kiếm/l
 
 Frontend đọc `apps/web/.env.local`:
 
-- `NEXT_PUBLIC_API_URL`: mặc định `/api`, dùng cho thao tác thử lại trên trình duyệt.
+- Trình duyệt gọi API qua proxy cùng origin tại `/api`.
 - `API_INTERNAL_URL`: địa chỉ NestJS chỉ dùng trên server, mặc định `http://127.0.0.1:3000`; dùng cho catalog loader và rewrites `/api`.
 - `NEXT_PUBLIC_MAP_DARK_STYLE_URL`: VIETMAP dark vector style tương thích MapLibre, ưu tiên sử dụng.
 - `NEXT_PUBLIC_MAP_STYLE_URL`: vector style thông thường; adapter chuyển các lớp map sang tông tối.
@@ -103,6 +103,6 @@ Bộ lọc ngân sách hỗ trợ 20k–100k, bước 5k và các mức chọn n
 
 Desktop giữ sidebar cuộn độc lập và bản đồ; hover/click đồng bộ hai chiều. Mobile hiện danh sách ngay, chạm quán để xem chi tiết và có nút Bản đồ riêng. Xem [quy ước thiết kế](design-system/foodmap-application.md).
 
-Catalog sử dụng thông tin công khai có nguồn và ngày đối chiếu tại từng quán. Các quán sample cũ được ẩn khỏi catalog thật. Đăng ký/đăng nhập, lưu quán, đánh giá và nhận xét, báo độ đông, kế hoạch và đánh dấu đến lưu trong Supabase. Đồng bộ bằng polling 30 giây và cập nhật sau thao tác. `NEXT_PUBLIC_MAP_PROVIDER=openfreemap` dùng bản đồ đường phố OpenFreeMap. Thực đơn chưa có nguồn đáng tin cậy hiển thị trạng thái thiếu và liên kết đến quán. Tuyến A* chỉ hỗ trợ mạng đường cục bộ quanh HUST; có thêm liên kết Google Maps. Xem [APP_READY.md](APP_READY.md).
+Catalog sử dụng thông tin công khai có nguồn và ngày đối chiếu tại từng quán. Các quán sample cũ được ẩn khỏi catalog thật. Đăng ký/đăng nhập, lưu quán, đánh giá và nhận xét, báo độ đông, kế hoạch và đánh dấu đến lưu trong Supabase. Đồng bộ bằng polling 30 giây và cập nhật sau thao tác. `NEXT_PUBLIC_MAP_PROVIDER=openfreemap` dùng bản đồ đường phố OpenFreeMap. Thực đơn chưa có nguồn đáng tin cậy hiển thị trạng thái thiếu và liên kết đến quán. Tuyến A* chỉ hỗ trợ mạng đường cục bộ quanh HUST; có thêm liên kết Google Maps. Xem [MVP.md](MVP.md).
 
-Xem [VERIFICATION.md](./VERIFICATION.md) để biết các kiểm thử và giới hạn. Script/ảnh kiểm tra trình duyệt nằm trong `output/playwright/` và được gitignore. Tham khảo cấu trúc framework tại [NestJS](https://docs.nestjs.com/first-steps) và [Next.js App Router](https://nextjs.org/docs/app/getting-started).
+Xem [MVP.md](./MVP.md) để biết các kiểm thử và giới hạn. Script/ảnh kiểm tra trình duyệt nằm trong `output/playwright/` và được gitignore. Tham khảo cấu trúc framework tại [NestJS](https://docs.nestjs.com/first-steps) và [Next.js App Router](https://nextjs.org/docs/app/getting-started).

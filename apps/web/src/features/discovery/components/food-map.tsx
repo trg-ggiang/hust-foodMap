@@ -71,6 +71,23 @@ const categories = [
 ];
 export function FoodMap({ restaurants: initialRestaurants }: { restaurants: Restaurant[] }) {
   const [restaurants,setRestaurants] = useState(initialRestaurants);
+  // Match public_crowd even when the next catalog refresh fails.
+  useEffect(() => {
+    const expiry = (r: Restaurant) => Date.parse(r.crowdAt ?? "") + 2 * 60 * 60 * 1000;
+    const deadlines = restaurants.filter(r => r.crowd && r.dataSource !== "sample")
+      .map(r => expiry(r) || 0);
+    if (!deadlines.length) return;
+    const delay = Math.max(0, Math.min(...deadlines) - Date.now());
+    const timer = window.setTimeout(() => {
+      const now = Date.now();
+      setRestaurants(rows => rows.map(r =>
+        r.crowd && r.dataSource !== "sample" && !(expiry(r) > now)
+          ? { ...r, crowd: null, crowdAt: null, staff: false }
+          : r
+      ));
+    }, Math.min(delay, 2147483647));
+    return () => window.clearTimeout(timer);
+  }, [restaurants]);
   const [account,setAccount] = useState<AccountState>(guestAccount);
   const [accountReady,setAccountReady] = useState(false);
   const [mutationBusy,setMutationBusy] = useState(false);
@@ -473,6 +490,9 @@ export function FoodMap({ restaurants: initialRestaurants }: { restaurants: Rest
             ) : null}
             </div>
             <div className="results-list" id="results" tabIndex={-1}>
+              {restaurants.some(r => r.dataSource === "sample") && (
+                <p className="helper" role="status">Dữ liệu mẫu dùng thử. Giá, vị trí và độ đông chỉ để minh họa.</p>
+              )}
               {view === "plans" ? (
                 <div className="plan-panel">
                   {plan && plannedRestaurant ? (

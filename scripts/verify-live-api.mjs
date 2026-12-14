@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-const base='http://127.0.0.1:3000/api/restaurants';
+const base='http://127.0.0.1:'+(process.env.PORT || 3000)+'/api/restaurants';
 const get=async suffix=>{const r=await fetch(base+suffix);return {status:r.status,body:await r.json()};};
 const all=await get('');
 assert.equal(all.status,200);
