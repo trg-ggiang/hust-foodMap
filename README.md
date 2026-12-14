@@ -1,5 +1,7 @@
 # HUST FoodMap - Next.js + React + NestJS
 
+[Xem kết quả 15 nhiệm vụ và kịch bản demo cục bộ](NGHIEM_THU.md). Chạy thử tách biệt bằng `npm run demo:local`.
+
 Bản ứng dụng hiện tại dùng Supabase, 13 quán lấy từ nguồn công khai và tài khoản thật. Hướng dẫn chi tiết và phạm vi đã kiểm thử: [MVP.md](MVP.md). Trang đăng nhập: `/dang-nhap`. Điện thoại mở danh sách trước, có nút riêng để xem bản đồ.
 
 Ứng dụng tìm quán ăn cho sinh viên HUST. Frontend Next.js App Router và backend NestJS chạy độc lập trong npm workspace, dùng chung các kiểu dữ liệu TypeScript. React xử lý tìm kiếm, bộ lọc, sidebar và bản đồ tương tác.

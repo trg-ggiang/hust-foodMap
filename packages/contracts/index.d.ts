@@ -18,7 +18,7 @@ export interface Restaurant {
   walk: number;
   wait: number;
   open: boolean;
-  crowd: "Vắng" | "Vừa" | "Đông" | null;
+  crowd: "Vắng" | "Bình thường" | "Vừa" | "Đông" | null;
   plans: number;
   coordinate: [number, number];
   image: string;

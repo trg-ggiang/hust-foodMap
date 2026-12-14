@@ -1,4 +1,5 @@
 import nodemailer from "nodemailer";
+import { Transform } from "class-transformer";
 import sharp from "sharp";
 import { randomUUID, randomInt, createHmac } from "node:crypto";
 import { IsUUID, IsOptional } from "class-validator";
@@ -87,6 +88,8 @@ class PlanDto {
   @IsInt() @Min(1) @Max(20) people!: number;
 }
 class CrowdDto {
+  // Existing Postgres constraints store the middle level as "Vừa".
+  @Transform(({ value }) => value === "Bình thường" ? "Vừa" : value)
   @IsIn(["Vắng", "Vừa", "Đông"]) level!: string;
 }
 
@@ -252,10 +255,12 @@ export class AccountService implements OnModuleDestroy {
       );
     return this.createSession(row.id, res);
   }
+  private readonly cookieName = process.env.FOODMAP_DEMO === "true"
+    ? "foodmap_demo_session" : "foodmap_session";
   cookie(res: Response, token: string) {
     res.setHeader(
       "Set-Cookie",
-      `foodmap_session=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${token ? 1209600 : 0}${process.env.COOKIE_SECURE === "true" ? "; Secure" : ""}`,
+      `${this.cookieName}=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${token ? 1209600 : 0}${process.env.COOKIE_SECURE === "true" ? "; Secure" : ""}`,
     );
     res.setHeader("Cache-Control", "no-store");
   }
@@ -268,7 +273,7 @@ export class AccountService implements OnModuleDestroy {
   token(req: Request) {
     return (
       req.headers.cookie?.match(
-        /(?:^|;\s*)foodmap_session=([a-f0-9]{64})(?:;|$)/,
+        new RegExp(`(?:^|;\\s*)${this.cookieName}=([a-f0-9]{64})(?:;|$)`),
       )?.[1] || ""
     );
   }

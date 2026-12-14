@@ -36,7 +36,8 @@
     "db:test-normalization": "node scripts/test-normalization.mjs",
     "db:audit-normalization": "node scripts/audit-normalization.mjs",
     "app:test": "npm run build -w @hust-foodmap/api && node scripts/verify-application.mjs",
-    "mail:check": "node --env-file-if-exists=apps/api/.env scripts/check-mail.mjs"
+    "mail:check": "node --env-file-if-exists=apps/api/.env scripts/check-mail.mjs",
+    "demo:local": "npm run build -w @hust-foodmap/api && node scripts/demo-local.mjs"
   },
   "devDependencies": {
     "concurrently": "^9.2.0",

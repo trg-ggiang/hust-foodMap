@@ -153,6 +153,19 @@ try {
   check("unassigned account cannot report as staff", () =>
     assert.equal(result.response.status, 403),
   );
+  result = await request("me/crowd/" + rid, "PUT", { level: "Bình thường" });
+  check("middle crowd level accepted", () =>
+    assert.equal(result.response.status, 200),
+  );
+  result = await request("restaurants/" + rid);
+  check("middle level round-trips with its timestamp", () => {
+    assert.equal(result.data.data.crowd, "Bình thường");
+    assert.ok(Date.parse(result.data.data.crowdAt));
+  });
+  result = await request("me/crowd/" + rid, "PUT", { level: "Không rõ" });
+  check("reject unknown crowd levels", () =>
+    assert.equal(result.response.status, 400),
+  );
   result = await request("me/crowd/" + rid, "PUT", { level: "Vắng" });
   check("crowd report saved", () => assert.equal(result.response.status, 200));
   result = await request("restaurants/" + rid);

@@ -166,7 +166,9 @@ export function selectDiscoveryRestaurants(
     && (!query || normalizeText(
       `${restaurant.name} ${restaurant.category} ${restaurant.categories?.join(" ") ?? ""} ${restaurant.address} ${restaurant.menu.map((item) => item.name).join(" ")}`,
     ).includes(query))
-    && restaurant.price <= filters.budget
+    && (restaurant.priceKnown === false
+      ? filters.budget === defaultFilters.budget
+      : restaurant.price <= filters.budget)
     && (!filters.walk || getWalkingMinutes(restaurant, origin, options.position) <= filters.walk)
     && (!filters.available || getMealMinutes(restaurant, origin, returnOrigin, options.position) <= filters.available)
     && restaurant.rating >= filters.rating

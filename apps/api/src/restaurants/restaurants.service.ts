@@ -9,6 +9,8 @@ const sampleCatalog = {
   updatedAt: null,
   data: restaurants.map((restaurant) => ({ ...restaurant, dataSource: "sample" })),
 };
+const publicRestaurant = (row: Restaurant): Restaurant =>
+  row.crowd === "Vừa" ? { ...row, crowd: "Bình thường" } : row;
 const normalize = (value: string) =>
   value
     .normalize("NFD")
@@ -34,9 +36,9 @@ export class RestaurantsService {
               `${r.name} ${r.category} ${r.categories?.join(" ") ?? ""} ${r.address} ${r.menu.map((m) => m.name).join(" ")}`,
             ).includes(q)) &&
           (!query.category || matchesFoodGroup(r, query.category)) &&
-          (query.maxPrice === undefined || r.price <= query.maxPrice) &&
+          (query.maxPrice === undefined || (r.priceKnown !== false && r.price <= query.maxPrice)) &&
           (query.openOnly !== "true" || r.open),
-      ),
+      ).map(publicRestaurant),
     };
   }
   async get(id: string): Promise<DataEnvelope<Restaurant>> {
@@ -45,6 +47,6 @@ export class RestaurantsService {
       : await this.catalog.load(id);
     const restaurant = envelope.data.find((r) => r.id === id);
     if (!restaurant) throw new NotFoundException("Restaurant not found");
-    return { data: restaurant, source: envelope.source, updatedAt: envelope.updatedAt };
+    return { data: publicRestaurant(restaurant), source: envelope.source, updatedAt: envelope.updatedAt };
   }
 }

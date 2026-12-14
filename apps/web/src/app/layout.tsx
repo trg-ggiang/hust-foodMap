@@ -23,7 +23,14 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="vi">
-      <body>{children}</body>
+      <body>
+        {process.env.FOODMAP_DEMO === "true" && (
+          <div className="demo-notice" role="status">
+            Demo cục bộ · Dữ liệu minh họa · Không gửi email hoặc gọi số mẫu
+          </div>
+        )}
+        {children}
+      </body>
     </html>
   );
 }

@@ -42,7 +42,7 @@ export function MapRestaurantMarker({
       data-highlight={highlight}
       data-demand={r.plans >= BUSY_PLAN_THRESHOLD ? "high" : "low"}
       data-food-pin={r.id}
-      aria-label={`${r.name}, giá từ ${compactPrice(r.price)}, ${r.rating} sao, ${demandLabel(r.plans)}`}
+      aria-label={`${r.name}, ${r.priceKnown === false ? "chưa có giá" : "giá từ " + compactPrice(r.price)}, ${r.rating} sao, ${demandLabel(r.plans)}`}
       aria-pressed={false}
       onClick={onSelect}
       onMouseEnter={() => onHover(r.id)}
@@ -55,7 +55,7 @@ export function MapRestaurantMarker({
       </span>
       <span className="food-pin-name">{r.name}</span>
       <span className="food-pin-facts">
-        <strong>Từ {compactPrice(r.price)}</strong>
+        <strong>{r.priceKnown === false ? 'Chưa có giá' : 'Từ ' + compactPrice(r.price)}</strong>
         <span>
           <Star size={11} weight="fill" />
           {r.reviews?Number(r.rating).toFixed(1):'Mới'}
@@ -104,7 +104,7 @@ export function ActiveMapRestaurantMarker({
         <h2>{r.name}</h2>
         <span className="active-pin-category">{demandLabel(r.plans)}</span>
         <div className="active-pin-facts">
-          <strong>Từ {compactPrice(r.price)}</strong>
+          <strong>{r.priceKnown === false ? 'Chưa có giá' : 'Từ ' + compactPrice(r.price)}</strong>
           <span>
             <Star size={14} weight="fill" />
             {r.reviews?Number(r.rating).toFixed(1):'Chưa đánh giá'}

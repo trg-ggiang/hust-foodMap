@@ -1,4 +1,4 @@
-﻿import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { AccountState } from "@hust-foodmap/contracts";
 import { encodePhoto } from "@/lib/encode-photo";
 
@@ -26,6 +26,35 @@ export function ReviewEditor({
   const [error, setError] = useState("");
   const [encoding, setEncoding] = useState(false);
   const [photo, setPhoto] = useState<string | null>();
+  const comment = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    const field = comment.current;
+    const dialog = field?.closest<HTMLElement>(".modal-content");
+    if (!field || !dialog || !viewport) return;
+    // Some mobile browsers shrink only the visual viewport when typing.
+    const fit = () => {
+      dialog.style.setProperty("--visible-height", viewport.height + "px");
+      const inset = Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop);
+      dialog.style.setProperty("--keyboard-inset", inset + "px");
+    };
+    const reveal = () => {
+      fit();
+      if (document.activeElement === field && window.innerWidth < 768)
+        field.scrollIntoView({ block: "center", behavior: "instant" });
+    };
+    fit();
+    field.addEventListener("focus", reveal);
+    viewport.addEventListener("resize", reveal);
+    viewport.addEventListener("scroll", fit);
+    return () => {
+      field.removeEventListener("focus", reveal);
+      viewport.removeEventListener("resize", reveal);
+      viewport.removeEventListener("scroll", fit);
+      dialog.style.removeProperty("--visible-height");
+      dialog.style.removeProperty("--keyboard-inset");
+    };
+  }, []);
   const preview = photo
     ? "data:image/webp;base64," + photo
     : photo === undefined && saved?.photoId
@@ -72,6 +101,7 @@ export function ReviewEditor({
       <label>
         Chia sẻ trải nghiệm
         <textarea
+          ref={comment}
           name="body"
           rows={3}
           defaultValue={saved?.body ?? ""}
@@ -122,7 +152,14 @@ export function ReviewEditor({
           {error}
         </p>
       )}
-      <button className="primary-button" disabled={busy || encoding}>
+      <button
+        className="primary-button"
+        disabled={busy || encoding}
+        onMouseDown={(event) => {
+          // Keep the keyboard and submit target stable until click fires.
+          if (document.activeElement === comment.current) event.preventDefault();
+        }}
+      >
         {encoding
           ? "Đang xử lý ảnh…"
           : saved

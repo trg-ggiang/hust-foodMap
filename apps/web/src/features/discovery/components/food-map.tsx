@@ -15,6 +15,7 @@ import { accountRequest, guestAccount, type AccountState } from "@/lib/account";
 import { loadRestaurants } from "@/lib/api";
 import {
   IconContext,
+  Phone,
   MapPin,
   MagnifyingGlass,
   Heart,
@@ -243,9 +244,11 @@ export function FoodMap({ restaurants: initialRestaurants }: { restaurants: Rest
     return () => clearTimeout(timer);
   }, [plan, notify]);
   const current = restaurants.find((r) => r.id === selected) ?? null;
+  const phone = current?.phone?.replace(/[ .()-]/g, "");
+  const canCall = phone && /^\+?\d{8,15}$/.test(phone);
   const alternatives=current&&(current.crowd==='Đông'||current.open===false)
     ?selectDiscoveryRestaurants(restaurants,{...queryState,category:'Tất cả',view:'explore',query:'',sort:'fast',filters:{...filters,open:true}},{position:location.coordinate})
-      .filter(r=>r.id!==current.id&&r.priceKnown!==false&&(r.crowd==='Vắng'||r.crowd==='Vừa')).slice(0,3)
+      .filter(r=>r.id!==current.id&&r.priceKnown!==false&&(r.crowd==='Vắng'||r.crowd==='Vừa'||r.crowd==='Bình thường')).slice(0,3)
     :null;
   const originWalk = useCallback((r: Restaurant) => getWalkingMinutes(r, origin, location.coordinate), [origin, location.coordinate]);
   const totalTime = useCallback((r: Restaurant) => getMealMinutes(r, origin, returnOrigin, location.coordinate), [origin, returnOrigin, location.coordinate]);
@@ -909,7 +912,15 @@ export function FoodMap({ restaurants: initialRestaurants }: { restaurants: Rest
                 <MapPin size={17} />
                 {current.address}
               </p>
-              <p className="helper">Số điện thoại · {current.phone||'Chưa cập nhật'}</p>
+              <div className="venue-contact">
+                <span>Số điện thoại · {canCall ? current.phone : "Chưa cập nhật"}</span>
+                {canCall && <a className="primary-button" href={`tel:${phone}`}>
+                  <Phone size={17} aria-hidden="true" /> Gọi quán
+                </a>}
+              </div>
+              <p className="helper">Giờ mở cửa · {current.hours?.length
+                ? current.hours.map(h=>h.map(t=>t.slice(0,5)).join('–')).join(', ')
+                : 'Chưa cập nhật'}</p>
               <div className="detail-status">
                 <span className="soft-badge">
                   {current.open == null ? "Chưa có giờ công bố" : current.open ? "Đang mở theo giờ công bố" : "Ngoài giờ công bố"}
@@ -925,7 +936,7 @@ export function FoodMap({ restaurants: initialRestaurants }: { restaurants: Rest
                 <h3>Gợi ý quán thay thế</h3>
                 {alternatives.length?alternatives.map(r=><button key={r.id} type="button" onClick={e=>{
                   e.currentTarget.closest('.restaurant-detail')?.scrollIntoView({block:'start'});selectRestaurant(r.id);
-                }}><strong>{r.name}</strong><small>Từ {r.price.toLocaleString('vi-VN')}đ · ~{totalTime(r)} phút · {r.crowd==='Vừa'?'Bình thường':'Vắng'}</small></button>):
+                }}><strong>{r.name}</strong><small>Từ {r.price.toLocaleString('vi-VN')}đ · ~{totalTime(r)} phút · {r.crowd==='Vắng'?'Vắng':'Bình thường'}</small></button>):
                 <p className="helper">Chưa có quán đang mở phù hợp với bộ lọc và có báo cáo vắng hoặc bình thường.</p>}
               </section>}
               <div className="meal-summary">
@@ -941,7 +952,6 @@ export function FoodMap({ restaurants: initialRestaurants }: { restaurants: Rest
                 <small>Ước tính từ khoảng cách, 15 phút ăn và 5 phút dự phòng. {current.wait>0?'':'Chưa bao gồm thời gian chờ vì chưa có dữ liệu.'}</small>
               </div>
               {current.sourceUrl&&<div className="source-card"><strong>Nguồn thông tin quán</strong><a href={current.sourceUrl} target="_blank" rel="noreferrer">Mở trang nguồn <ArrowRight size={16}/></a><small>Đối chiếu {current.sourceCheckedAt?new Date(current.sourceCheckedAt).toLocaleDateString('vi-VN'):''}. Khoảng giá tham khảo, không phải giá từng món.</small></div>}
-              {current.hours&&<p className="helper">Giờ theo nguồn: {current.hours.map(h=>h.map(t=>t.slice(0,5)).join(' - ')).join(', ')}</p>}
               <h3>Thực đơn</h3>
               {!current.menu.length&&<p className="helper">Chưa có thực đơn chi tiết được xác nhận. Xem nguồn của quán để kiểm tra món và giá hiện tại.</p>}
               <div className="menu-list">
@@ -985,7 +995,7 @@ export function FoodMap({ restaurants: initialRestaurants }: { restaurants: Rest
                 {reviewError&&<p role="alert" className="form-error">{reviewError}</p>}
               </div>
               <h3>Báo độ đông tại quán</h3><p className="helper">Chỉ báo khi bạn đang ở quán. Hiển thị báo cáo gần nhất trong 2 giờ.</p>
-              <div className="crowd-actions">{(['Vắng','Vừa','Đông'] as const).map(level=><button key={level} className="secondary-button" disabled={mutationBusy} onClick={()=>{if(!signedIn){setAccountOpen(true);return;}void mutate('me/crowd/'+encodeURIComponent(current.id),'PUT',{level}).then(ok=>{if(ok)notify('Đã gửi báo cáo độ đông: '+level);});}}>{level==='Vừa'?'Bình thường':level}</button>)}</div>
+              <div className="crowd-actions">{(['Vắng','Bình thường','Đông'] as const).map(level=><button key={level} className="secondary-button" disabled={mutationBusy} onClick={()=>{if(!signedIn){setAccountOpen(true);return;}void mutate('me/crowd/'+encodeURIComponent(current.id),'PUT',{level}).then(ok=>{if(ok)notify('Đã gửi báo cáo độ đông: '+level);});}}>{level}</button>)}</div>
               <div className="detail-actions">
                 <button
                   className="secondary-button desktop-save-action"
