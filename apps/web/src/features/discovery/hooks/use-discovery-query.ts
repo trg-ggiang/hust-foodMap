@@ -49,7 +49,8 @@ function reducer(snapshot: Snapshot, action: Action): Snapshot {
 
 /** URL state is independent of the server catalog; map interactions never refetch RSCs. */
 export function useDiscoveryQuery(restaurants: readonly { id: string }[]) {
-  const restaurantIds = useMemo(() => restaurants.map(({ id }) => id), [restaurants]);
+  const restaurantIdKey=restaurants.map(({id})=>id).join('\0');
+  const restaurantIds = useMemo(() => restaurantIdKey.split('\0').filter(Boolean), [restaurantIdKey]);
   const [snapshot, dispatch] = useReducer(reducer, undefined, (): Snapshot => ({
     state: createDefaultDiscoveryQuery(),
     ready: false,

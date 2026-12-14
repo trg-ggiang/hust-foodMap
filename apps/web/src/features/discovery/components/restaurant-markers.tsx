@@ -5,7 +5,7 @@ import { compactPrice, type Restaurant } from "@/lib/data";
 export const BUSY_PLAN_THRESHOLD = 6;
 
 function demandLabel(plans: number) {
-  return `${plans} người dự định đến (mẫu)`;
+  return `${plans} người dự định đến`;
 }
 
 export type SearchResultHighlightState =
@@ -58,7 +58,7 @@ export function MapRestaurantMarker({
         <strong>Từ {compactPrice(r.price)}</strong>
         <span>
           <Star size={11} weight="fill" />
-          {r.rating}
+          {r.reviews?Number(r.rating).toFixed(1):'Mới'}
         </span>
       </span>
     </button>
@@ -84,7 +84,7 @@ export function ActiveMapRestaurantMarker({
       <span className="pin-thumbnail">
         <Image
           src={r.image}
-          alt={`Ảnh minh họa ${r.category.toLowerCase()}`}
+          alt={`Ảnh từ trang thông tin ${r.name}`}
           width={260}
           height={120}
           sizes="260px"
@@ -99,7 +99,7 @@ export function ActiveMapRestaurantMarker({
       </button>
       <div className="active-pin-copy">
         <span className="active-pin-category">
-          {r.category} · {r.open ? "Đang mở cửa" : "Đã đóng cửa"}
+          {r.category} · {r.open ? "Đang mở theo giờ công bố" : r.hours ? "Ngoài giờ mở cửa" : "Chưa có giờ mở cửa"}
         </span>
         <h2>{r.name}</h2>
         <span className="active-pin-category">{demandLabel(r.plans)}</span>
@@ -107,7 +107,7 @@ export function ActiveMapRestaurantMarker({
           <strong>Từ {compactPrice(r.price)}</strong>
           <span>
             <Star size={14} weight="fill" />
-            {r.rating}
+            {r.reviews?Number(r.rating).toFixed(1):'Chưa đánh giá'}
           </span>
           <span>
             <PersonSimpleWalk size={16} />

@@ -11,17 +11,23 @@
     "test": "npm run build && node --test test/*.test.cjs"
   },
   "dependencies": {
+    "@electric-sql/pglite": "^0.5.9",
     "@hust-foodmap/contracts": "*",
     "@nestjs/common": "^11.0.0",
     "@nestjs/core": "^11.0.0",
     "@nestjs/platform-express": "^11.0.0",
     "class-transformer": "^0.5.1",
     "class-validator": "^0.14.2",
+    "nodemailer": "^10.6.7",
+    "pg": "^8.23.1",
     "reflect-metadata": "^0.2.2",
-    "rxjs": "^7.8.2"
+    "rxjs": "^7.8.2",
+    "sharp": "^0.35.5"
   },
   "devDependencies": {
-    "typescript": "^5.9.0",
-    "@types/node": "^26.6.5"
+    "@types/node": "^26.6.5",
+    "@types/nodemailer": "^8.0.2",
+    "@types/pg": "^8.23.1",
+    "typescript": "^5.9.0"
   }
 }

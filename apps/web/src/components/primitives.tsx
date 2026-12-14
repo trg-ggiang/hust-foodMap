@@ -51,11 +51,11 @@ export function RestaurantFacts({ restaurant: r }: { restaurant: Restaurant }) {
   return (
     <div className="restaurant-facts">
       <strong className="price">
-        {compactPrice(r.price)} - {compactPrice(r.maxPrice)}
+        {r.priceKnown===false?'Chưa có giá':`${compactPrice(r.price)} - ${compactPrice(r.maxPrice)}`}
       </strong>
       <span>
         <Star size={14} weight="fill" className="star" />
-        {r.rating} <small>({r.reviews})</small>
+        {r.reviews ? <>{Number(r.rating).toFixed(1)} <small>({r.reviews})</small></> : <small>Chưa có đánh giá</small>}
       </span>
       <span>
         <PersonSimpleWalk size={16} />
@@ -103,11 +103,7 @@ export function RestaurantSidebarCard({
       >
         <Image
           src={r.image}
-          alt={
-            r.category === "Đồ uống"
-              ? "Ảnh minh họa đồ uống"
-              : `Ảnh minh họa ${r.category.toLowerCase()}`
-          }
+          alt={`Ảnh từ trang thông tin ${r.name}`}
           width={104}
           height={106}
           sizes="104px"
@@ -120,10 +116,11 @@ export function RestaurantSidebarCard({
           <RestaurantFacts restaurant={r} />
           <div className="card-status">
             <span className={r.open ? "open" : "closed-text"}>
-              {r.open ? "Đang mở cửa" : "Đã đóng cửa"}
+              {r.hours?.length?(r.open?'Đang mở · ':'Đã đóng · ')+r.hours.map(pair=>pair.join('–')).join(', '):'Chưa có giờ mở cửa'}
             </span>
             <span className={r.crowd === "Đông" ? "busy" : ""}>
-              {r.crowd ? `${r.crowd} (mẫu)` : "Chưa rõ độ đông"}
+              {r.crowd==='Vừa'?'Bình thường':r.crowd ? r.crowd : "Chưa rõ độ đông"}
+              {r.crowdAt&&' · '+new Date(r.crowdAt).toLocaleTimeString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',hour:'2-digit',minute:'2-digit'})}
             </span>
           </div>
         </div>
@@ -141,7 +138,8 @@ export function RestaurantSidebarCard({
           <span className="recommendation-reason">{r.reason}</span>
           <span className="card-meal-time">
             <Clock size={12} />
-            {totalMinutes} phút cả bữa (ước tính mẫu)
+            ~{totalMinutes} phút · Đi về {totalMinutes-20-(r.wait||0)}′ · Ăn 15′ · Dự phòng 5′
+            {!r.wait?' · Chưa tính chờ':' · Chờ '+r.wait+'′'}
           </span>
         </span>
         <span>

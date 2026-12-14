@@ -10,6 +10,9 @@ import {
   useState,
 } from "react";
 import Image from "@/components/food-image";
+import { AccountPanel } from "@/components/auth-form";
+import { accountRequest, guestAccount, type AccountState } from "@/lib/account";
+import { loadRestaurants } from "@/lib/api";
 import {
   IconContext,
   MapPin,
@@ -50,18 +53,14 @@ import type { MapTheme } from "@/lib/map-provider";
 import type { WalkingRoute } from "../model/walking-route";
 
 const DiscoveryMap = dynamic(() => import("./discovery-map"), { ssr: false });
+const PHONE_QUERY='(max-width: 767px), (max-width: 1023px) and (max-height: 500px)';
 
 import { DiscoveryHeader, type DiscoveryView as View } from "./discovery-navigation";
 import { useUserLocation } from "../hooks/use-user-location";
 import { useDiscoveryQuery } from "../hooks/use-discovery-query";
+import { ReviewEditor } from './review-editor';
+import type { PublicReview } from '@hust-foodmap/contracts';
 import { defaultFilters as defaults, type Filters, getWalkingMinutes, getMealMinutes, selectDiscoveryRestaurants, getActiveFilterCount } from "../model/discovery-query";
-interface Plan {
-  restaurantId: string;
-  arrival: string;
-  people: number;
-  expires: number;
-  status: "planned" | "arrived";
-}
 const categories = [
   { name: "Tất cả", icon: ForkKnife },
   { name: "Cơm", icon: BowlFood },
@@ -70,7 +69,16 @@ const categories = [
   { name: "Ăn chay", icon: Leaf },
   { name: "Đồ uống", icon: Coffee },
 ];
-export function FoodMap({ restaurants }: { restaurants: Restaurant[] }) {
+export function FoodMap({ restaurants: initialRestaurants }: { restaurants: Restaurant[] }) {
+  const [restaurants,setRestaurants] = useState(initialRestaurants);
+  const [account,setAccount] = useState<AccountState>(guestAccount);
+  const [accountReady,setAccountReady] = useState(false);
+  const [mutationBusy,setMutationBusy] = useState(false);
+  const accountVersion=useRef(0);
+  const [mobileMapOpen,setMobileMapOpen] = useState(false);
+  const listScroll = useRef(0);
+  const saved=account.saved, plan=account.plan, reviews=account.reviews, signedIn=Boolean(account.user);
+  const setPlan=(next:AccountState['plan'])=>setAccount(previous=>({...previous,plan:next}));
   const location = useUserLocation();
   const [mapReady, setMapReady] = useState(false);
   const { query, setQuery, category, setCategory, view, setView, sort, setSort,
@@ -83,21 +91,26 @@ export function FoodMap({ restaurants }: { restaurants: Restaurant[] }) {
     [planOpen, setPlanOpen] = useState(false),
     [accountOpen, setAccountOpen] = useState(false),
     [infoOpen, setInfoOpen] = useState(false);
-  const [saved, setSaved] = useState<string[]>([]),
-    [plan, setPlan] = useState<Plan | null>(null),
-    [signedIn, setSignedIn] = useState(false),
-    [storageReady, setStorageReady] = useState(false);
   const [draftReturnOrigin, setDraftReturnOrigin] = useState(0),
     [bounds, setBounds] = useState<LngLatBounds | null>(null),
     [toast, setToast] = useState("");
   const [walkingRoute, setWalkingRoute] = useState<WalkingRoute | null>(null);
   const [routing, setRouting] = useState(false);
+  const [publicReviews,setPublicReviews]=useState<PublicReview[]|null>(null);
+  const [reviewError,setReviewError]=useState('');
+  useEffect(()=>{
+    if(!selected||!detailOpen)return;
+    let active=true;setPublicReviews(null);setReviewError('');
+    accountRequest<{data:NonNullable<typeof publicReviews>}>('restaurants/'+encodeURIComponent(selected)+'/reviews').then(result=>{if(active)setPublicReviews(result.data);}).catch(()=>{if(active){setPublicReviews([]);setReviewError('Chưa tải được đánh giá. Hãy đóng và mở lại chi tiết.');}});
+    return()=>{active=false;};
+  },[selected,detailOpen,account.reviews]);
   async function showWalkingRoute(destination: Restaurant) {
     setRouting(true);
     try {
       const { previewWalkingRoute } = await import("../model/walking-route");
       const route = await previewWalkingRoute(location.coordinate ?? origins[origin].coordinate, destination.coordinate);
       setWalkingRoute(route);
+      if (matchMedia(PHONE_QUERY).matches) openMobileMap();
       setDetailOpen(false);
       document.getElementById("discovery-map")?.scrollIntoView({ block: "nearest" });
     } catch (error) {
@@ -112,9 +125,6 @@ export function FoodMap({ restaurants }: { restaurants: Restaurant[] }) {
     [arrival, setArrival] = useState("15"),
     [people, setPeople] = useState(1),
     [planError, setPlanError] = useState("");
-  const [reviews, setReviews] = useState<
-    Record<string, { rating: number; history: number[] }>
-  >({});
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const notify = useCallback((message: string) => {
     setToast(message);
@@ -125,6 +135,9 @@ export function FoodMap({ restaurants }: { restaurants: Restaurant[] }) {
   // The map is still loaded automatically; its UI remains in a labeled loading state.
   useEffect(() => {
     let disposed = false;
+    const desktop=matchMedia(PHONE_QUERY);
+    const resize=()=>{if(!desktop.matches)setMapReady(true);};
+    desktop.addEventListener('change',resize);
     let idle: number | undefined;
     let fallback: ReturnType<typeof setTimeout> | undefined;
     const thumbnail =
@@ -135,7 +148,7 @@ export function FoodMap({ restaurants }: { restaurants: Restaurant[] }) {
     ]).then(() => {
       if (disposed) return;
       const mount = () => {
-        if (!disposed) setMapReady(true);
+        if (!disposed && !matchMedia(PHONE_QUERY).matches) setMapReady(true);
       };
       if ("requestIdleCallback" in window)
         idle = window.requestIdleCallback(mount, { timeout: 1000 });
@@ -143,55 +156,39 @@ export function FoodMap({ restaurants }: { restaurants: Restaurant[] }) {
     });
     return () => {
       disposed = true;
+      desktop.removeEventListener('change',resize);
       if (idle !== undefined) window.cancelIdleCallback(idle);
       if (fallback) clearTimeout(fallback);
     };
   }, []);
-  useEffect(() => {
-    try {
-      const store = JSON.parse(localStorage.getItem("hust-foodmap:v1") || "{}");
-      setSaved(
-        Array.isArray(store.saved)
-          ? store.saved.filter((id: unknown) => typeof id === "string")
-          : [],
-      );
-      if (
-        Number.isFinite(store.plan?.expires) &&
-        store.plan?.expires > Date.now() &&
-        restaurants.some((r) => r.id === store.plan.restaurantId) &&
-        Number.isFinite(Date.parse(store.plan.arrival)) &&
-        Number.isInteger(store.plan.people) &&
-        store.plan.people >= 1 &&
-        store.plan.people <= 10 &&
-        ["planned", "arrived"].includes(store.plan.status)
-      )
-        setPlan(store.plan);
-      setSignedIn(store.signedIn === true);
-    } catch {}
-    try {
-      const savedMapTheme = localStorage.getItem("hust-foodmap:map-theme");
-      if (savedMapTheme === "light" || savedMapTheme === "dark") setMapTheme(savedMapTheme);
-      const appTheme = localStorage.getItem("hust-foodmap:app-theme");
-      setDark(appTheme ? appTheme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches);
-    } catch {}
-    setStorageReady(true);
-    return () => {
-      if (toastTimer.current) clearTimeout(toastTimer.current);
+  const refreshCatalog=useCallback(async()=>{try{const result=await loadRestaurants();setRestaurants(result.data);}catch{}},[]);
+  useEffect(()=>{
+    let active=true;
+    const refresh=async()=>{
+      if(document.visibilityState==='hidden')return;
+      const version=accountVersion.current;
+      try{const state=await accountRequest('auth/session');if(active&&version===accountVersion.current)setAccount(state);}catch(e){if(active)notify((e as Error).message);}finally{if(active)setAccountReady(true);}
+      void refreshCatalog();
     };
-  }, []);
-  useEffect(() => {
-    if (!storageReady) return;
-    try {
-      localStorage.setItem(
-        "hust-foodmap:v1",
-        JSON.stringify({ saved, plan, signedIn }),
-      );
-    } catch {
-      notify(
-        "Không lưu được trên thiết bị này. Thay đổi chỉ giữ trong phiên hiện tại.",
-      );
-    }
-  }, [saved, plan, signedIn, storageReady, notify]);
+    void refresh(); const interval=setInterval(()=>void refresh(),30000);
+    document.addEventListener('visibilitychange',refresh);
+    try{
+      const appTheme=localStorage.getItem('hust-foodmap:app-theme');
+      setDark(appTheme?appTheme==='dark':matchMedia('(prefers-color-scheme: dark)').matches);
+      const theme=localStorage.getItem('hust-foodmap:map-theme');if(theme==='light'||theme==='dark')setMapTheme(theme);
+      // Old demo sessions are intentionally never imported into real accounts.
+      localStorage.removeItem('hust-foodmap:v1');
+    }catch{}
+    return ()=>{active=false;clearInterval(interval);document.removeEventListener('visibilitychange',refresh);if(toastTimer.current)clearTimeout(toastTimer.current);};
+  },[notify,refreshCatalog]);
+  async function mutate(path:string,method:string,body?:unknown){
+    if(mutationBusy)return;
+    accountVersion.current++;
+    setMutationBusy(true);
+    try {const state=await accountRequest(path,method,body);setAccount(state);void refreshCatalog();return true;}
+    catch(e){notify((e as Error).message);return false;}
+    finally{setMutationBusy(false);}
+  }
   useEffect(() => { setBounds(null); }, [query, category, origin, navigationVersion]);
   useEffect(() => {
     const handle = (event: KeyboardEvent) => {
@@ -219,18 +216,20 @@ export function FoodMap({ restaurants }: { restaurants: Restaurant[] }) {
     const remaining = plan.expires - Date.now();
     if (remaining <= 0) {
       setPlan(null);
-      notify("Kế hoạch mẫu đã hết hạn.");
+      notify("Kế hoạch đã hết hạn.");
       return;
     }
     const timer = setTimeout(() => {
       setPlan(null);
-      notify("Kế hoạch mẫu đã hết hạn.");
+      notify("Kế hoạch đã hết hạn.");
     }, remaining);
     return () => clearTimeout(timer);
   }, [plan, notify]);
   const current = restaurants.find((r) => r.id === selected) ?? null;
-  const review = current ? (reviews[current.id]?.rating ?? 0) : 0;
-  const reviewHistory = current ? (reviews[current.id]?.history ?? []) : [];
+  const alternatives=current&&(current.crowd==='Đông'||current.open===false)
+    ?selectDiscoveryRestaurants(restaurants,{...queryState,category:'Tất cả',view:'explore',query:'',sort:'fast',filters:{...filters,open:true}},{position:location.coordinate})
+      .filter(r=>r.id!==current.id&&r.priceKnown!==false&&(r.crowd==='Vắng'||r.crowd==='Vừa')).slice(0,3)
+    :null;
   const originWalk = useCallback((r: Restaurant) => getWalkingMinutes(r, origin, location.coordinate), [origin, location.coordinate]);
   const totalTime = useCallback((r: Restaurant) => getMealMinutes(r, origin, returnOrigin, location.coordinate), [origin, returnOrigin, location.coordinate]);
   const results = useMemo(
@@ -243,27 +242,27 @@ export function FoodMap({ restaurants }: { restaurants: Restaurant[] }) {
   );
   function navigate(nextView: View) {
     setView(nextView);
-
+    setSelected(null);
+    setMobileMapOpen(false);
+  }
+  function openMobileMap() {
+    if (!mobileMapOpen) listScroll.current = window.scrollY;
+    setMobileMapOpen(true);
+    setMapReady(true);
+    requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: "instant" }));
+  }
+  function closeMobileMap() {
+    setMobileMapOpen(false);
+    requestAnimationFrame(() => window.scrollTo({ top: listScroll.current, behavior: "instant" }));
   }
   function selectRestaurant(id: string) {
     setSelected(id);
-
   }
-  function saveRestaurant(id: string) {
-    if (!signedIn) {
-      setAccountOpen(true);
-      return;
-    }
-    setSaved((previous) =>
-      previous.includes(id)
-        ? previous.filter((v) => v !== id)
-        : [...previous, id],
-    );
-    notify(
-      saved.includes(id)
-        ? "Đã bỏ lưu quán trên thiết bị."
-        : "Đã lưu quán mẫu trên thiết bị.",
-    );
+  async function saveRestaurant(id:string) {
+    if(!accountReady){notify('Đang khôi phục phiên đăng nhập. Vui lòng thử lại.');return;}
+    if(!signedIn){setAccountOpen(true);return;}
+    const removing=saved.includes(id);
+    if(await mutate('me/saved/'+encodeURIComponent(id),removing?'DELETE':'PUT'))notify(removing?'Đã bỏ lưu quán.':'Đã lưu quán vào tài khoản.');
   }
   function reset() {
     setQuery("");
@@ -281,41 +280,13 @@ export function FoodMap({ restaurants }: { restaurants: Restaurant[] }) {
     setArrival("15");
     setPlanOpen(true);
   }
-  function confirmPlan(event: React.FormEvent) {
-    event.preventDefault();
-    if (!current) return;
-    if (!Number.isInteger(people) || people < 1 || people > 10) {
-      setPlanError("Chọn từ 1 đến 10 người.");
-      return;
-    }
-    if (!current.open) {
-      setPlanError("Quán mẫu đang đóng cửa. Hãy chọn quán đang mở.");
-      return;
-    }
-    if (plan && plan.restaurantId !== current.id) {
-      setPlanError(
-        "Bạn đang có kế hoạch ở quán khác. Hãy hủy hoặc hoàn thành kế hoạch cũ trước.",
-      );
-      return;
-    }
-    const expires = Date.now() + (Number(arrival) + 60) * 60000;
-    setPlan({
-      restaurantId: current.id,
-      arrival: new Date(Date.now() + Number(arrival) * 60000).toISOString(),
-      people,
-      expires,
-      status: plan?.restaurantId === current.id ? plan.status : "planned",
-    });
-    setPlanOpen(false);
-    notify("Đã lưu kế hoạch mẫu trên thiết bị. Chưa gửi tới máy chủ.");
+  async function confirmPlan(event: React.FormEvent) {
+    event.preventDefault();if(!current||mutationBusy)return;setPlanError('');
+    const ok=await mutate('me/plan','PUT',{restaurantId:current.id,arrival:new Date(Date.now()+Number(arrival)*60000).toISOString(),people});
+    if(ok){setPlanOpen(false);notify('Đã lưu kế hoạch vào tài khoản.');}
+    else setPlanError('Chưa lưu được. Kiểm tra giờ mở cửa và kế hoạch đang hoạt động.');
   }
-  function cancelPlan() {
-    const old = plan;
-    setPlan(null);
-    notify("Đã hủy kế hoạch mẫu.");
-    lastPlan.current = old;
-  }
-  const lastPlan = useRef<Plan | null>(null);
+  async function cancelPlan(){if(await mutate('me/plan','DELETE'))notify('Đã hủy kế hoạch.');}
   const activeCount = getActiveFilterCount(filters) + Number(category !== "Tất cả") + Number(Boolean(bounds));
   const draftCount = selectDiscoveryRestaurants(restaurants, { ...queryState, filters: draft, returnOrigin: draftReturnOrigin }, { savedIds: saved, bounds, position: location.coordinate }).length;
   function clearFilters() {
@@ -328,17 +299,18 @@ export function FoodMap({ restaurants }: { restaurants: Restaurant[] }) {
     <IconContext.Provider
       value={{ size: 20, weight: "regular", "aria-hidden": true }}
     >
-      <div className="app-shell">
+      <div className={`app-shell ${mobileMapOpen ? "mobile-map-open" : ""}`} data-view={view}>
         <a href="#results" className="skip-link">
           Đến danh sách quán
         </a>
         <DiscoveryHeader view={view} savedCount={saved.length} planCount={plan ? 1 : 0}
           onNavigate={navigate} signedIn={signedIn}
-          onSettings={() => setSettingsOpen(true)} onAccount={() => setAccountOpen(true)} />
+          userName={account.user?.name} onSettings={() => setSettingsOpen(true)} onAccount={() => setAccountOpen(true)} />
         <main className="workspace" aria-label="Khám phá quán ăn">
           <aside
             className="discovery-panel"
             aria-label="Tìm và chọn quán ăn"
+            tabIndex={0}
           >
             <div className="discovery-controls">
             <div className="discovery-intro">
@@ -360,15 +332,19 @@ export function FoodMap({ restaurants }: { restaurants: Restaurant[] }) {
             </div>
             {view !== "plans" ? (
               <>
+                <label className="mobile-search-label" htmlFor="discovery-search">Tìm quán hoặc món ăn</label>
                 <div className="search-box">
                   <MagnifyingGlass size={21} />
                   <input
                     name="search"
+                    id="discovery-search"
+                    enterKeyHint="search"
                     aria-label="Tìm quán hoặc món ăn"
                     autoComplete="off"
                     placeholder="Tìm quán, món ăn…"
                     value={query}
                     onChange={(e) => { setQuery(e.target.value); setBounds(null); }}
+                  onKeyDown={event => { if (event.key === 'Enter' && matchMedia(PHONE_QUERY).matches) event.currentTarget.blur(); }}
                   />
                   {query ? (
                     <button
@@ -386,7 +362,7 @@ export function FoodMap({ restaurants }: { restaurants: Restaurant[] }) {
                     <Wallet size={16} />≤ {filters.budget / 1000}k
                   </button>
                   <button
-                    className={filters.walk > 0 ? "chip selected" : "chip"}
+                    className={filters.walk > 0 ? "chip walk-filter selected" : "chip walk-filter"}
                     aria-pressed={filters.walk > 0}
                     onClick={() =>
                       setFilters({
@@ -408,7 +384,7 @@ export function FoodMap({ restaurants }: { restaurants: Restaurant[] }) {
                     }}
                   >
                     <SlidersHorizontal size={17} />
-                    {activeCount > 0 ? activeCount : "Lọc"}
+                    <span className="desktop-filter-label">{activeCount > 0 ? activeCount : "Lọc"}</span><span className="mobile-filter-label">Bộ lọc{activeCount>0?` (${activeCount})`:''}</span>
                   </button>
                   <button
                     className={
@@ -423,6 +399,14 @@ export function FoodMap({ restaurants }: { restaurants: Restaurant[] }) {
                   >
                     <span className="status-dot" />
                     Đang mở
+                  </button>
+                  <button className="chip mobile-quick" aria-pressed={filters.budget === 50000}
+                    onClick={() => setFilters({ ...filters, budget: filters.budget === 50000 ? defaults.budget : 50000 })}>
+                    ≤ 50k
+                  </button>
+                  <button className="chip mobile-quick" aria-pressed={sort === "walk"}
+                    onClick={() => setSort(sort === "walk" ? "match" : "walk")}>
+                    Gần nhất
                   </button>
                   <button className="chip clear-filters" aria-label="Xóa tất cả bộ lọc" title="Xóa tất cả bộ lọc, giữ từ khóa tìm kiếm" disabled={activeCount === 0} onClick={clearFilters}><Trash size={17} /></button>
                 </div>
@@ -481,6 +465,9 @@ export function FoodMap({ restaurants }: { restaurants: Restaurant[] }) {
                     <option value="walk">Gần nhất</option>
                     <option value="fast">Nhanh nhất</option>
                   </select>
+                  <button type="button" className="secondary-button mobile-map-action" aria-label="Xem bản đồ" onClick={openMobileMap}>
+                    <MapPin size={16} aria-hidden="true" /> Bản đồ
+                  </button>
                 </div>
               </>
             ) : null}
@@ -491,7 +478,7 @@ export function FoodMap({ restaurants }: { restaurants: Restaurant[] }) {
                   {plan && plannedRestaurant ? (
                     <>
                       <span className="soft-badge">
-                        Kế hoạch mẫu trên thiết bị
+                        Kế hoạch trên thiết bị
                       </span>
                       <h2>{plannedRestaurant.name}</h2>
                       <Image
@@ -499,7 +486,7 @@ export function FoodMap({ restaurants }: { restaurants: Restaurant[] }) {
                         width={340}
                         height={170}
                         sizes="400px"
-                        alt="Ảnh minh họa món ăn"
+                        alt="Ảnh quán từ nguồn công khai"
                       />
                       <p>
                         <Clock size={17} />
@@ -517,10 +504,9 @@ export function FoodMap({ restaurants }: { restaurants: Restaurant[] }) {
                       </p>
                       <button
                         className="primary-button"
-                        disabled={plan.status === "arrived"}
+                        disabled={plan.status === "arrived" || mutationBusy}
                         onClick={() => {
-                          setPlan({ ...plan, status: "arrived" });
-                          notify("Đã check-in kế hoạch mẫu.");
+                          void mutate('me/plan/checkin','POST').then(ok=>{if(ok)notify('Đã ghi nhận bạn đánh dấu đến quán.');});
                         }}
                       >
                         <Check />{" "}
@@ -552,7 +538,7 @@ export function FoodMap({ restaurants }: { restaurants: Restaurant[] }) {
                     <Empty
                       icon={<CalendarBlank size={35} />}
                       title="Chưa có kế hoạch đi ăn"
-                      text="Chọn một quán, rồi nhấn “Tôi sẽ đến” để lên kế hoạch mẫu."
+                      text="Chọn một quán, rồi nhấn “Tôi sẽ đến” để lên kế hoạch."
                       action={
                         <button
                           className="primary-button"
@@ -583,8 +569,8 @@ export function FoodMap({ restaurants }: { restaurants: Restaurant[] }) {
                     onHover={setHovered}
                     onSelect={() => {
                       selectRestaurant(r.id);
-                      if (matchMedia("(max-width: 767px)").matches) {
-                        document.getElementById("discovery-map")?.scrollIntoView({ block: "start" });
+                      if (matchMedia(PHONE_QUERY).matches) {
+                        setDetailOpen(true);
                       }
                     }}
                     onSave={() => saveRestaurant(r.id)}
@@ -624,18 +610,10 @@ export function FoodMap({ restaurants }: { restaurants: Restaurant[] }) {
                 />
               )}
             </div>
-            <div className="demo-notice">
-              <Info size={16} />
-              <span>Dữ liệu mẫu. Chưa kết nối realtime.</span>
-              <button
-                onClick={() => setInfoOpen(true)}
-                aria-label="Thông tin về dữ liệu mẫu"
-              >
-                Chi tiết
-              </button>
-            </div>
+            <div className="demo-notice"><Info size={16}/><span>Thông tin từ nguồn công khai.</span><button onClick={()=>setInfoOpen(true)}>Nguồn dữ liệu</button></div>
           </aside>
           <div className="map-workspace" id="discovery-map">
+            <div className="mobile-map-toolbar"><button className="secondary-button" onClick={closeMobileMap}><ArrowRight size={18} style={{transform:'rotate(180deg)'}}/>Danh sách</button><button className="secondary-button" onClick={()=>{setDraft(filters);setDraftReturnOrigin(returnOrigin);setFilterOpen(true);}}><SlidersHorizontal size={18}/>Bộ lọc</button>{current&&<button className="primary-button" onClick={()=>setDetailOpen(true)}>Chi tiết quán</button>}</div>
             {walkingRoute && <div className="route-summary">
               <div role="status"><strong>Tuyến đi bộ · Xem trước</strong><br />
                 {walkingRoute.metres} m · khoảng {Math.max(1, Math.ceil(walkingRoute.metres / 80))} phút trên mạng đường<br />
@@ -683,7 +661,7 @@ export function FoodMap({ restaurants }: { restaurants: Restaurant[] }) {
                     query || category !== "Tất cả" || activeCount,
                   )}
                   onDetail={() => setDetailOpen(true)}
-                  onClose={() => setSelected(null)}
+                  onClose={() => {setSelected(null);closeMobileMap();}}
                 />
               </Suspense>
             ) : (
@@ -855,12 +833,13 @@ export function FoodMap({ restaurants }: { restaurants: Restaurant[] }) {
             <label className="check-label">
               <input
                 type="checkbox"
+                disabled={!restaurants.some(r=>r.crowd!==null)}
                 checked={draft.quiet}
                 onChange={(e) =>
                   setDraft({ ...draft, quiet: e.target.checked })
                 }
               />
-              Quán được báo cáo vắng (dữ liệu mẫu)
+              Quán có báo cáo vắng (chưa có báo cáo)
             </label>
             <div className="modal-actions">
               <button
@@ -879,7 +858,7 @@ export function FoodMap({ restaurants }: { restaurants: Restaurant[] }) {
         </Modal>
         <Modal
           title={current?.name || "Chi tiết quán"}
-          description="Thông tin và ảnh minh họa. Chưa xác minh với quán."
+          description="Thông tin công khai của quán. Giá và giờ có thể thay đổi."
           open={detailOpen}
           onOpenChange={setDetailOpen}
         >
@@ -891,8 +870,18 @@ export function FoodMap({ restaurants }: { restaurants: Restaurant[] }) {
                 width={480}
                 height={210}
                 sizes="480px"
-                alt="Món ăn minh họa"
+                alt="Ảnh quán từ nguồn công khai"
               />
+              <div className="mobile-restaurant-actions">
+                <button type="button" className="primary-button" disabled={routing}
+                  onClick={() => void showWalkingRoute(current)}>
+                  <NavigationArrow size={17} aria-hidden="true" /> {routing ? "Đang tính tuyến…" : "Chỉ đường"}
+                </button>
+                <button type="button" className="secondary-button" aria-pressed={saved.includes(current.id)}
+                  onClick={() => void saveRestaurant(current.id)}>
+                  <Heart size={17} aria-hidden="true" /> {saved.includes(current.id) ? "Đã lưu" : "Lưu quán"}
+                </button>
+              </div>
               <RestaurantFacts
                 restaurant={{ ...current, walk: originWalk(current) }}
               />
@@ -900,30 +889,41 @@ export function FoodMap({ restaurants }: { restaurants: Restaurant[] }) {
                 <MapPin size={17} />
                 {current.address}
               </p>
+              <p className="helper">Số điện thoại · {current.phone||'Chưa cập nhật'}</p>
               <div className="detail-status">
                 <span className="soft-badge">
-                  {current.open ? "Mở cửa (mẫu)" : "Đóng cửa (mẫu)"}
+                  {current.open == null ? "Chưa có giờ công bố" : current.open ? "Đang mở theo giờ công bố" : "Ngoài giờ công bố"}
                 </span>
                 <span>
                   {current.crowd
-                    ? `Độ đông: ${current.crowd} (mẫu)`
+                    ? `Độ đông: ${current.crowd==='Vừa'?'Bình thường':current.crowd}`
                     : "Chưa có báo cáo độ đông"}
                 </span>
               </div>
+              {current.crowdAt&&<p className="helper">{current.staff?'Quản lý quán':'Cộng đồng'} · Cập nhật lúc {new Date(current.crowdAt).toLocaleTimeString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',hour:'2-digit',minute:'2-digit'})}</p>}
+              {alternatives&&<section className="alternatives">
+                <h3>Gợi ý quán thay thế</h3>
+                {alternatives.length?alternatives.map(r=><button key={r.id} type="button" onClick={e=>{
+                  e.currentTarget.closest('.restaurant-detail')?.scrollIntoView({block:'start'});selectRestaurant(r.id);
+                }}><strong>{r.name}</strong><small>Từ {r.price.toLocaleString('vi-VN')}đ · ~{totalTime(r)} phút · {r.crowd==='Vừa'?'Bình thường':'Vắng'}</small></button>):
+                <p className="helper">Chưa có quán đang mở phù hợp với bộ lọc và có báo cáo vắng hoặc bình thường.</p>}
+              </section>}
               <div className="meal-summary">
                 <strong>
                   <Clock size={19} />
                   {totalTime(current)} phút cho cả bữa ăn
                 </strong>
                 <p>
-                  Đi {originWalk(current)}′ + chờ {current.wait}′ + ăn 15′ + về{" "}
-                  {current.walk +
-                    (returnOrigin === 1 ? 2 : returnOrigin === 2 ? 1 : 0)}
+                  Đi {originWalk(current)}′ {current.wait>0?'+ chờ '+current.wait+'′ ':''}+ ăn 15′ + về{" "}
+                  {getWalkingMinutes(current,returnOrigin)}
                   ′ + dự phòng 5′
                 </p>
-                <small>Ước tính minh họa, chưa có dữ liệu định tuyến.</small>
+                <small>Ước tính từ khoảng cách, 15 phút ăn và 5 phút dự phòng. {current.wait>0?'':'Chưa bao gồm thời gian chờ vì chưa có dữ liệu.'}</small>
               </div>
-              <h3>Thực đơn tham khảo</h3>
+              {current.sourceUrl&&<div className="source-card"><strong>Nguồn thông tin quán</strong><a href={current.sourceUrl} target="_blank" rel="noreferrer">Mở trang nguồn <ArrowRight size={16}/></a><small>Đối chiếu {current.sourceCheckedAt?new Date(current.sourceCheckedAt).toLocaleDateString('vi-VN'):''}. Khoảng giá tham khảo, không phải giá từng món.</small></div>}
+              {current.hours&&<p className="helper">Giờ theo nguồn: {current.hours.map(h=>h.map(t=>t.slice(0,5)).join(' - ')).join(', ')}</p>}
+              <h3>Thực đơn</h3>
+              {!current.menu.length&&<p className="helper">Chưa có thực đơn chi tiết được xác nhận. Xem nguồn của quán để kiểm tra món và giá hiện tại.</p>}
               <div className="menu-list">
                 {current.menu.map((d) => (
                   <div key={d.name}>
@@ -942,55 +942,33 @@ export function FoodMap({ restaurants }: { restaurants: Restaurant[] }) {
               </div>
               <h3>
                 <Users size={18} />
-                {current.plans} người dự định đến (mẫu)
+                {current.plans} người dự định đến
               </h3>
               <p className="helper">
-                Số lượt ghi nhận từ ứng dụng, không phải số khách thực tế. Chưa
-                có thời điểm cập nhật từ máy chủ.
+                Số lượt ghi nhận từ ứng dụng, không phải số khách thực tế. Cập nhật từ máy chủ mỗi 30 giây.
               </p>
               <h3>Đánh giá của sinh viên</h3>
               <p className="helper">
                 Xu hướng 7 / 30 / 90 ngày: Chưa đủ dữ liệu.
               </p>
-              <div className="review-rating">
-                <span>{review ? "Điểm của bạn (mẫu)" : "Đánh giá thử"}</span>
-                {[1, 2, 3, 4, 5].map((n) => (
-                  <button
-                    key={n}
-                    aria-label={`Đánh giá ${n} sao`}
-                    aria-pressed={review === n}
-                    onClick={() => {
-                      if (!signedIn) {
-                        setAccountOpen(true);
-                        return;
-                      }
-                      setReviews((previous) => ({
-                        ...previous,
-                        [current.id]: {
-                          rating: n,
-                          history: [
-                            ...(previous[current.id]?.history ?? []),
-                            n,
-                          ],
-                        },
-                      }));
-                      notify(
-                        "Đã sửa điểm mẫu. Không thêm lượt đánh giá công khai.",
-                      );
-                    }}
-                  >
-                    <Star size={22} weight={n <= review ? "fill" : "regular"} />
-                  </button>
-                ))}
+              {signedIn?<ReviewEditor key={account.user?.id+current.id+':'+(reviews[current.id]?.history.length??0)}
+                saved={reviews[current.id]} busy={mutationBusy} submit={async body=>{
+                  const ok=await mutate('me/reviews/'+encodeURIComponent(current.id),'PUT',body);
+                  if(ok)notify('Đã lưu đánh giá của bạn.');
+                  return ok;
+                }}/>:<button className="secondary-button" onClick={()=>setAccountOpen(true)}>Đăng nhập để đánh giá</button>}
+              <div className="public-reviews" aria-live="polite">
+                {publicReviews===null?<p className="helper">Đang tải đánh giá…</p>:publicReviews.length?publicReviews.map(item=><article key={item.id}><div><strong>{item.author}</strong><span><Star size={14} weight="fill"/>{Number(item.rating).toFixed(1)}</span></div>{item.verified&&<small className="verified-review">✓ Email HUST đã xác minh</small>}
+                  {item.taste&&<p>Hương vị {item.taste}/5 · Khẩu phần {item.portion}/5 · Giá cả {item.value}/5</p>}
+                  {item.body&&<p>{item.body}</p>}
+                  {item.hasPhoto&&<img loading="lazy" className="review-photo" alt={'Ảnh đánh giá của '+item.author} src={'/api/review-photos/'+item.id+'?v='+encodeURIComponent(item.createdAt)}/>}<small>{new Date(item.createdAt).toLocaleDateString('vi-VN')}</small></article>):<p className="helper">Chưa có nhận xét từ người dùng FoodMap.</p>}
+                {reviewError&&<p role="alert" className="form-error">{reviewError}</p>}
               </div>
-              {reviewHistory.length ? (
-                <small className="helper">
-                  Lịch sử điểm mẫu trong phiên: {reviewHistory.join(" → ")}
-                </small>
-              ) : null}
+              <h3>Báo độ đông tại quán</h3><p className="helper">Chỉ báo khi bạn đang ở quán. Hiển thị báo cáo gần nhất trong 2 giờ.</p>
+              <div className="crowd-actions">{(['Vắng','Vừa','Đông'] as const).map(level=><button key={level} className="secondary-button" disabled={mutationBusy} onClick={()=>{if(!signedIn){setAccountOpen(true);return;}void mutate('me/crowd/'+encodeURIComponent(current.id),'PUT',{level}).then(ok=>{if(ok)notify('Đã gửi báo cáo độ đông: '+level);});}}>{level==='Vừa'?'Bình thường':level}</button>)}</div>
               <div className="detail-actions">
                 <button
-                  className="secondary-button"
+                  className="secondary-button desktop-save-action"
                   onClick={() => saveRestaurant(current.id)}
                 >
                   <Heart
@@ -1008,17 +986,18 @@ export function FoodMap({ restaurants }: { restaurants: Restaurant[] }) {
                   <ArrowRight size={18} />
                 </button>
               </div>
-              <button className="text-button" disabled={routing} onClick={() => void showWalkingRoute(current)}>
+              <button className="text-button desktop-walking-action" disabled={routing} onClick={() => void showWalkingRoute(current)}>
                 <NavigationArrow size={17} aria-hidden="true" />
                 {routing ? "Đang tính tuyến…" : "Xem tuyến đi bộ"}
               </button>
-              <p className="helper">Đi từ {location.coordinate ? "vị trí của bạn" : origins[origin].name}. Điểm đến hiện dùng tọa độ mẫu.</p>
+              <p className="helper">Đi từ {location.coordinate ? "vị trí của bạn" : origins[origin].name}. Tọa độ theo nguồn thông tin quán.</p>
+              <a className="external-directions" target="_blank" rel="noreferrer" href={`https://www.google.com/maps/dir/?api=1&destination=${current.coordinate[1]},${current.coordinate[0]}&travelmode=walking`}>Mở chỉ đường trên Google Maps <ArrowRight size={17}/></a>
             </div>
           ) : null}
         </Modal>
         <Modal
           title="Lên kế hoạch đi ăn"
-          description="Kế hoạch thử được lưu trên thiết bị, chưa gửi đến quán hoặc máy chủ."
+          description="Lưu cùng tài khoản của bạn. Kế hoạch không phải đặt bàn."
           open={planOpen}
           onOpenChange={setPlanOpen}
         >
@@ -1062,78 +1041,22 @@ export function FoodMap({ restaurants }: { restaurants: Restaurant[] }) {
               </p>
             ) : null}
             <p className="helper">
-              Chỉ có một kế hoạch hoạt động. Kế hoạch tự hết hạn sau 60 phút kể
-              từ giờ dự kiến đến.
+              Chỉ có một kế hoạch hoạt động. Kế hoạch hết hạn sau 60 phút từ giờ đến hoặc khi quán đóng cửa.
             </p>
-            <button type="submit" className="primary-button">
+            <button type="submit" className="primary-button" disabled={mutationBusy}>
               {plan?.restaurantId === current?.id
-                ? "Cập nhật kế hoạch mẫu"
-                : "Xác nhận kế hoạch mẫu"}
+                ? "Cập nhật kế hoạch"
+                : "Xác nhận kế hoạch"}
               <Check size={18} />
             </button>
           </form>
         </Modal>
-        <Modal
-          title={
-            signedIn
-              ? "Tài khoản thử nghiệm"
-              : "Lưu quán, lên kế hoạch cùng bạn"
-          }
-          description="Khám phá không cần tài khoản. Phiên thử nghiệm chỉ lưu dữ liệu trên thiết bị này."
-          open={accountOpen}
-          onOpenChange={setAccountOpen}
-        >
-          <div className="account-content">
-            <span className="account-illustration">
-              <GraduationCap size={45} />
-            </span>
-            <h3>
-              {signedIn
-                ? "Chào bạn, sinh viên Bách khoa!"
-                : "Bữa trưa tiếp theo, dễ chọn hơn."}
-            </h3>
-            <p>
-              Đăng nhập thật sẽ được mở khi kết nối dịch vụ xác thực. Bạn có thể
-              trải nghiệm bằng phiên thử nghiệm.
-            </p>
-            <button
-              className="primary-button"
-              onClick={() => {
-                setSignedIn(!signedIn);
-                setAccountOpen(false);
-                notify(
-                  signedIn
-                    ? "Đã thoát phiên thử nghiệm."
-                    : "Đã bật phiên thử nghiệm trên thiết bị.",
-                );
-              }}
-            >
-              {signedIn ? "Thoát phiên thử nghiệm" : "Bắt đầu phiên thử nghiệm"}
-              <ArrowRight size={18} />
-            </button>
-          </div>
+        <Modal title={signedIn?'Tài khoản của bạn':'Chào bạn đến với FoodMap'} open={accountOpen} onOpenChange={setAccountOpen}>
+          <AccountPanel state={account} onReport={()=>void refreshCatalog()} onChange={state=>{accountVersion.current++;setAccount(state);setAccountOpen(false);notify(state.user?'Đã đăng nhập. Chào '+state.user.name+'!':'Đã đăng xuất.');}}/>
+          {!signedIn&&<a className="auth-page-link" href="/dang-nhap">Mở trang đăng nhập</a>}
         </Modal>
-        <Modal
-          title="Về dữ liệu trên FoodMap"
-          description="Giao diện frontend với dữ liệu minh họa được gắn nhãn rõ ràng."
-          open={infoOpen}
-          onOpenChange={setInfoOpen}
-        >
-          <div className="info-content">
-            <p>
-              Tên quán, địa chỉ, thực đơn, giá, số sao, thời gian và báo cáo độ
-              đông đều là dữ liệu mẫu. Ảnh chỉ minh họa món ăn.
-            </p>
-            <p>
-              Bản đồ ngoại tuyến minh họa khu vực Bách khoa. Cần cấu hình nhà
-              cung cấp bản đồ và dịch vụ định tuyến trước khi sử dụng thực tế.
-            </p>
-            <p>
-              Danh sách quán được tải từ API dữ liệu mẫu. Chưa kết nối
-              WebSocket. Các lượt dự định đến không được mô phỏng như cập nhật
-              realtime. Lưu quán và kế hoạch thử chỉ nằm trên thiết bị của bạn.
-            </p>
-          </div>
+        <Modal title="Nguồn dữ liệu" description="Thông tin quán được tổng hợp từ các trang công khai, có liên kết đối chiếu tại từng quán." open={infoOpen} onOpenChange={setInfoOpen}>
+          <div className="info-content"><p>Tên quán, địa chỉ, tọa độ, giờ và khoảng giá được lưu trong database cùng nguồn và ngày đối chiếu. Giá và giờ có thể thay đổi, hãy kiểm tra với quán trước khi đi.</p><p>Đánh giá và số người dự định đến chỉ lấy từ người dùng FoodMap. Dữ liệu được cập nhật lại mỗi 30 giây và sau thao tác. Ảnh quán lấy từ nguồn được dẫn ở phần chi tiết.</p><p>Thời gian đi bộ là ước tính từ khoảng cách; tuyến xem trước dùng dữ liệu đường OpenStreetMap. Kế hoạch không phải đặt bàn và thao tác đánh dấu đến không xác minh vị trí.</p></div>
         </Modal>
         <div
           className={`toast ${toast ? "visible" : ""}`}
@@ -1144,18 +1067,6 @@ export function FoodMap({ restaurants }: { restaurants: Restaurant[] }) {
             <>
               <Info size={19} />
               <span>{toast}</span>
-              {toast === "Đã hủy kế hoạch mẫu." ? (
-                <button
-                  onClick={() => {
-                    if (lastPlan.current) {
-                      setPlan(lastPlan.current);
-                      notify("Đã khôi phục kế hoạch mẫu.");
-                    }
-                  }}
-                >
-                  Hoàn tác
-                </button>
-              ) : null}
               <button aria-label="Đóng thông báo" onClick={() => setToast("")}>
                 <X size={17} />
               </button>

@@ -10,4 +10,5 @@ export class RestaurantsController {
   @Get(":id") get(@Param("id") id: string) {
     return this.restaurants.get(id);
   }
+  @Get(':id/reviews') reviews(@Param('id') id:string) {return this.restaurants.reviews(id);}
 }

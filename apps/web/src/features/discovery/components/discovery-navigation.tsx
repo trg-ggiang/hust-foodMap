@@ -1,13 +1,12 @@
 "use client";
 
-import { MapPin, ForkKnife, MapTrifold, Heart, CalendarBlank, GearSix, SignIn, GraduationCap } from "@phosphor-icons/react";
+import { MapTrifold, Heart, CalendarBlank, GearSix, SignIn, GraduationCap } from "@phosphor-icons/react";
 
 export type DiscoveryView = "explore" | "saved" | "plans";
 
 export function Brand() {
   return <a href="/" className="brand" aria-label="HUST FoodMap trang chủ">
-    <span className="brand-mark"><MapPin size={25} weight="fill" /><ForkKnife size={13} weight="bold" /></span>
-    <span>HUST<span className="brand-light">FoodMap</span><small>Ăn ngon, gần Bách khoa</small></span>
+    <img src="/images/foodmap-logo.webp" alt="HUST FoodMap" width={840} height={161} />
   </a>;
 }
 
@@ -32,8 +31,8 @@ function NavigationItems({ view, savedCount, planCount, onNavigate }: Navigation
   });
 }
 
-export function DiscoveryHeader({ signedIn, onSettings, onAccount, ...navigation }: NavigationProps & {
-  signedIn: boolean; onSettings: () => void; onAccount: () => void;
+export function DiscoveryHeader({ signedIn, userName, onSettings, onAccount, ...navigation }: NavigationProps & {
+  signedIn: boolean; userName?:string; onSettings: () => void; onAccount: () => void;
 }) {
   return <header className="app-header">
     <Brand />
@@ -41,7 +40,7 @@ export function DiscoveryHeader({ signedIn, onSettings, onAccount, ...navigation
     <div className="header-actions">
       <span className="student-tag"><GraduationCap size={18} />Dành cho sinh viên HUST</span>
       <button className="icon-button theme-button" aria-label="Cài đặt" title="Cài đặt" onClick={onSettings}><GearSix /></button>
-      <button className="account-button" onClick={onAccount}>{signedIn ? <span className="avatar">BK</span> : <SignIn size={18} />}<span>{signedIn ? "Sinh viên" : "Đăng nhập"}</span></button>
+      <button className="account-button" onClick={onAccount}>{signedIn ? <span className="avatar">{userName?.slice(0,1).toUpperCase()}</span> : <SignIn size={18} />}<span>{signedIn ? userName?.split(' ').at(-1) : "Đăng nhập"}</span></button>
     </div>
   </header>;
 }

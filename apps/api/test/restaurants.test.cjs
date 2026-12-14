@@ -2,14 +2,39 @@ require("reflect-metadata");
 const { before, after, test } = require("node:test");
 const assert = require("node:assert/strict");
 const { createApp } = require("../dist/create-app");
+const { AccountService } = require("../dist/account/account.module");
 let app, base;
 before(async () => {
+  process.env.CATALOG_SOURCE='sample';
   app = await createApp();
   app.useLogger(false);
   await app.listen(0, "127.0.0.1");
   base = await app.getUrl();
 });
 after(async () => app?.close());
+test("Registration accepts only valid SIS email addresses and login keeps legacy addresses", async () => {
+  const accounts = app.get(AccountService);
+  const originalRegister = accounts.register;
+  const originalLogin = accounts.login;
+  accounts.register = ({ email }) => ({ email });
+  accounts.login = ({ email }) => ({ email });
+  const request = (route, email, extra = {}) => fetch(`${base}/api/auth/${route}`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ email, password: "a-test-password", ...extra }),
+  });
+  try {
+    const name = { name: "Minh Anh" };
+    for (const email of ["student@example.com", "student@sis.hust.edu.vn.example.com", "@sis.hust.edu.vn"]) {
+      assert.equal((await request("register", email, name)).status, 400, email);
+    }
+    assert.equal((await request("register", "student@SIS.HUST.EDU.VN", name)).status, 201);
+    assert.equal((await request("login", "alumni@example.com")).status, 201);
+  } finally {
+    accounts.register = originalRegister;
+    accounts.login = originalLogin;
+  }
+});
 test("API identifies sample data and exposes the restaurant catalog", async () => {
   const health = await fetch(`${base}/api/health`).then((r) => r.json());
   assert.equal(health.status, "ok");

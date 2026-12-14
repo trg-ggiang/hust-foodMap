@@ -207,7 +207,7 @@ export type MapTheme = "light" | "dark";
 
 export function getMapProvider(theme: MapTheme = "dark"): MapProvider {
   const vietmapKey = process.env.NEXT_PUBLIC_VIETMAP_TILEMAP_KEY?.trim();
-  if (vietmapKey) {
+  if (vietmapKey && process.env.NEXT_PUBLIC_MAP_PROVIDER !== 'openfreemap') {
     const style = theme === "light" ? "lm" : "dm";
     const query = new URLSearchParams({ apikey: vietmapKey });
     return {

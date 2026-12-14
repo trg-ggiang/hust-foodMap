@@ -3,6 +3,7 @@ import type { DataEnvelope, Restaurant } from "@hust-foodmap/contracts";
 import { matchesFoodGroup } from "@hust-foodmap/contracts/food-groups";
 import { restaurants } from "./restaurant.fixtures";
 import { RestaurantQueryDto } from "./restaurant-query.dto";
+import { CatalogRepository } from "./catalog.repository";
 const normalize = (value: string) =>
   value
     .normalize("NFD")
@@ -11,12 +12,17 @@ const normalize = (value: string) =>
     .toLowerCase();
 @Injectable()
 export class RestaurantsService {
-  list(query: RestaurantQueryDto): DataEnvelope<Restaurant[]> {
+  constructor(private readonly catalog: CatalogRepository) {}
+  async reviews(id:string) {await this.get(id);return {data:await this.catalog.reviews(id)};}
+  async list(query: RestaurantQueryDto): Promise<DataEnvelope<Restaurant[]>> {
+    const envelope = process.env.CATALOG_SOURCE === 'sample'
+      ? { source: "sample" as const, updatedAt: null, data: restaurants }
+      : await this.catalog.load();
     const q = normalize(query.q || "");
     return {
-      source: "sample",
-      updatedAt: null,
-      data: restaurants.filter(
+      source: envelope.source,
+      updatedAt: envelope.updatedAt,
+      data: envelope.data.filter(
         (r) =>
           (!q ||
             normalize(
@@ -28,9 +34,12 @@ export class RestaurantsService {
       ),
     };
   }
-  get(id: string): DataEnvelope<Restaurant> {
-    const restaurant = restaurants.find((r) => r.id === id);
+  async get(id: string): Promise<DataEnvelope<Restaurant>> {
+    const envelope = process.env.CATALOG_SOURCE === 'sample'
+      ? { source: "sample" as const, updatedAt: null, data: restaurants }
+      : await this.catalog.load(id);
+    const restaurant = envelope.data.find((r) => r.id === id);
     if (!restaurant) throw new NotFoundException("Restaurant not found");
-    return { data: restaurant, source: "sample", updatedAt: null };
+    return { data: restaurant, source: envelope.source, updatedAt: envelope.updatedAt };
   }
 }

@@ -12,7 +12,7 @@ export const getRestaurantCatalog = cache(
     try {
       const response = await fetch(`${origin}/api/restaurants`, {
         cache: "no-store",
-        signal: AbortSignal.timeout(8000),
+        signal: AbortSignal.timeout(20000),
         headers: { Accept: "application/json" },
       });
       if (!response.ok) return null;

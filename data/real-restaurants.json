@@ -1,0 +1,269 @@
+[
+  {
+    "slug": "com-tho-bach-khoa-ta-quang-buu",
+    "name": "Cơm Thố Bách Khoa - Tạ Quang Bửu",
+    "address": "111 K2 Ngõ 48 Tạ Quang Bửu, P. Bách Khoa",
+    "latitude": 21.0011973,
+    "longitude": 105.8492169,
+    "priceMin": 25000,
+    "priceMax": 50000,
+    "hours": [
+      [
+        "10:15",
+        "14:45"
+      ],
+      [
+        "17:00",
+        "21:30"
+      ]
+    ],
+    "category": "Cơm",
+    "image": "/images/restaurants/com-tho-bach-khoa-ta-quang-buu.webp",
+    "imageSource": "https://down-vn.img.susercontent.com/vn-11134513-7r98o-lsu9q06cz9uh2f",
+    "sourceUrl": "https://www.foody.vn/ha-noi/com-tho-bach-khoa-ta-quang-buu",
+    "observedAt": "2026-11-29T07:13:56.464294+00:00"
+  },
+  {
+    "slug": "co-khanh-bun-ca",
+    "name": "Cô Khanh - Bún Cá",
+    "address": "101A K3 Bách Khoa, Ngõ 48 Tạ Quang Bửu",
+    "latitude": 21.001091,
+    "longitude": 105.849425,
+    "priceMin": 30000,
+    "priceMax": 45000,
+    "hours": [
+      [
+        "06:30",
+        "20:00"
+      ]
+    ],
+    "category": "Bún & phở",
+    "image": "/images/restaurants/co-khanh-bun-ca.webp",
+    "imageSource": "https://down-vn.img.susercontent.com/vn-11134513-7r98o-lstrwybmmgt5bd",
+    "sourceUrl": "https://www.foody.vn/ha-noi/co-khanh-bun-ca",
+    "observedAt": "2026-11-29T07:13:56.692952+00:00"
+  },
+  {
+    "slug": "nha-an-bach-khoa",
+    "name": "Nhà Ăn Bách Khoa",
+    "address": "3B Tạ Quang Bửu,Bách Khoa,Hai Bà Trưng,Hà Nội",
+    "latitude": 21.0060301,
+    "longitude": 105.8470799,
+    "priceMin": 20000,
+    "priceMax": 50000,
+    "hours": [
+      [
+        "09:00",
+        "22:00"
+      ]
+    ],
+    "category": "Cơm",
+    "image": "/images/restaurants/nha-an-bach-khoa.webp",
+    "imageSource": "https://down-vn.img.susercontent.com/vn-11134259-7r98o-lwde5m73s3x707",
+    "sourceUrl": "https://www.foody.vn/ha-noi/nha-an-bach-khoa",
+    "observedAt": "2026-11-29T07:13:56.248479+00:00"
+  },
+  {
+    "slug": "banh-mi-nhu-y-tran-dai-nghia",
+    "name": "Bánh Mì Như Ý - Trần Đại Nghĩa",
+    "address": "222 Trần Đại Nghĩa, P. Đồng Tâm",
+    "latitude": 20.9924009,
+    "longitude": 105.8426265,
+    "priceMin": 20000,
+    "priceMax": 30000,
+    "hours": [
+      [
+        "07:00",
+        "21:00"
+      ]
+    ],
+    "category": "Ăn nhanh",
+    "image": "/images/restaurants/banh-mi-nhu-y-tran-dai-nghia.webp",
+    "imageSource": "https://down-vn.img.susercontent.com/vn-11134513-7r98o-lsvb2j5j31dw16",
+    "sourceUrl": "https://www.foody.vn/ha-noi/banh-mi-nhu-y-tran-dai-nghia",
+    "observedAt": "2026-11-29T07:13:57.075098+00:00"
+  },
+  {
+    "slug": "bun-ca-thai-binh-ta-quang-buu",
+    "name": "Bún Cá Thái Bình - Tạ Quang Bửu",
+    "address": "27 Kiot 11 Tạ Quang Bửu, P. Bách Khoa",
+    "latitude": 21.0025544,
+    "longitude": 105.8488116,
+    "priceMin": 30000,
+    "priceMax": 50000,
+    "hours": [
+      [
+        "09:00",
+        "21:00"
+      ]
+    ],
+    "category": "Bún & phở",
+    "image": "/images/restaurants/bun-ca-thai-binh-ta-quang-buu.webp",
+    "imageSource": "https://down-vn.img.susercontent.com/vn-11134513-7r98o-lsu4k4xyseysc5",
+    "sourceUrl": "https://www.foody.vn/ha-noi/bun-ca-thai-binh-ta-quang-buu",
+    "observedAt": "2026-11-29T07:13:57.341284+00:00"
+  },
+  {
+    "slug": "phuc-long-coffee-tea-tran-dai-nghia",
+    "name": "Phúc Long Trần Đại Nghĩa",
+    "address": "69 Trần Đại Nghĩa, P. Bách Khoa",
+    "latitude": 21.006492,
+    "longitude": 105.845447,
+    "priceMin": 45000,
+    "priceMax": 60000,
+    "hours": null,
+    "category": "Đồ uống",
+    "image": "/images/restaurants/phuc-long-coffee-tea-tran-dai-nghia.webp",
+    "imageSource": "https://down-vn.img.susercontent.com/vn-11134513-81ztc-mv4fe1gjlg5l80",
+    "sourceUrl": "https://www.foody.vn/ha-noi/phuc-long-coffee-tea-tran-dai-nghia",
+    "observedAt": "2026-11-29T07:13:58.110423+00:00"
+  },
+  {
+    "slug": "chao-bach-khoa-le-thanh-nghi",
+    "name": "Cháo Bách Khoa - Lê Thanh Nghị",
+    "address": "Đối Diện Ngõ 17 Lê Thanh Nghị",
+    "latitude": 21.0033675,
+    "longitude": 105.8499516,
+    "priceMin": 10000,
+    "priceMax": 30000,
+    "hours": [
+      [
+        "15:00",
+        "21:00"
+      ]
+    ],
+    "category": "Ăn nhanh",
+    "image": "/images/restaurants/chao-bach-khoa-le-thanh-nghi.webp",
+    "imageSource": "https://down-vn.img.susercontent.com/vn-11134513-7r98o-lsttb48bw91g4a",
+    "sourceUrl": "https://www.foody.vn/ha-noi/chao-bach-khoa-le-thanh-nghi",
+    "observedAt": "2026-11-29T07:13:57.957169+00:00"
+  },
+  {
+    "slug": "chao-suon-bach-khoa-ta-quang-buu",
+    "name": "Cháo Sườn Bách Khoa - Tạ Quang Bửu",
+    "address": "Ngõ 17 Tạ Quang Bửu",
+    "latitude": 21.003547,
+    "longitude": 105.847864,
+    "priceMin": 10000,
+    "priceMax": 15000,
+    "hours": [
+      [
+        "15:00",
+        "20:00"
+      ]
+    ],
+    "category": "Ăn nhanh",
+    "image": "/images/restaurants/chao-suon-bach-khoa-ta-quang-buu.webp",
+    "imageSource": "https://down-vn.img.susercontent.com/vn-11134513-7r98o-lstvu02hygg497",
+    "sourceUrl": "https://www.foody.vn/ha-noi/chao-suon-bach-khoa-ta-quang-buu",
+    "observedAt": "2026-11-29T07:13:58.188812+00:00"
+  },
+  {
+    "slug": "quan-com-76-ngo-tu-do",
+    "name": "Quán Cơm 76 - Ngõ Tự Do",
+    "address": "76 Ngõ Tự Do, Trần Đại Nghĩa, P. Đồng Tâm",
+    "latitude": 20.997374,
+    "longitude": 105.846319,
+    "coordinateSource": "https://www.foody.vn/ha-noi/quan-com-76-ngo-tu-do",
+    "priceMin": 35000,
+    "priceMax": 50000,
+    "hours": [
+      [
+        "09:30",
+        "14:00"
+      ],
+      [
+        "17:00",
+        "20:30"
+      ]
+    ],
+    "category": "Cơm",
+    "image": "/images/restaurants/quan-com-76-ngo-tu-do.webp",
+    "imageSource": "https://down-vn.img.susercontent.com/vn-11134513-7r98o-lsu8a68hk3o9ab",
+    "sourceUrl": "https://www.foody.vn/ha-noi/quan-com-76-ngo-tu-do",
+    "observedAt": "2026-12-10T01:15:29.428405+00:00"
+  },
+  {
+    "slug": "com-sinh-vien-78-ngo-tu-do",
+    "name": "Cơm Sinh Viên 78 - Ngõ Tự Do",
+    "address": "78 Ngõ Tự Do, Trần Đại Nghĩa, P. Đồng Tâm",
+    "latitude": 20.99739,
+    "longitude": 105.846347,
+    "coordinateSource": "https://www.foody.vn/ha-noi/com-sinh-vien-78-ngo-tu-do",
+    "priceMin": 30000,
+    "priceMax": 100000,
+    "hours": [
+      [
+        "09:00",
+        "14:00"
+      ],
+      [
+        "16:00",
+        "21:00"
+      ]
+    ],
+    "category": "Cơm",
+    "image": "/images/restaurants/com-sinh-vien-78-ngo-tu-do.webp",
+    "imageSource": "https://down-vn.img.susercontent.com/vn-11134513-7r98o-lsu9ot321f446b",
+    "sourceUrl": "https://www.foody.vn/ha-noi/com-sinh-vien-78-ngo-tu-do",
+    "observedAt": "2026-12-10T01:15:29.446623+00:00"
+  },
+  {
+    "slug": "huy-go-cook-com-han-quoc",
+    "name": "Huy Go Cook - Cơm Hàn Quốc",
+    "address": "257 Phố Trần Đại Nghĩa, P. Đồng Tâm",
+    "latitude": 20.9970688,
+    "longitude": 105.8460097,
+    "coordinateSource": "https://foodreview.vn/restaurant/huy-go-cook-tran-dai-nghia-quan-re3hikbsz0t4",
+    "priceMin": 39000,
+    "priceMax": 59000,
+    "hours": null,
+    "category": "Cơm",
+    "image": "/images/restaurants/huy-go-cook-com-han-quoc.webp",
+    "imageSource": "https://down-vn.img.susercontent.com/vn-11134513-7r98o-lty31wjln0gv59",
+    "sourceUrl": "https://www.foody.vn/ha-noi/huy-go-cook-com-han-quoc",
+    "observedAt": "2026-12-10T01:15:29.475452+00:00"
+  },
+  {
+    "slug": "dakgalbi-tiem-ga-ran-han-quoc-tran-dai-nghia",
+    "name": "Dakgalbi - Tiệm Gà Rán Hàn Quốc - Trần Đại Nghĩa",
+    "address": "259 P. Trần Đại Nghĩa, P.Đồng Tâm",
+    "latitude": 20.9970736,
+    "longitude": 105.8460654,
+    "coordinateSource": "https://www.foody.vn/ha-noi/dakgalbi-tiem-ga-ran-han-quoc-tran-dai-nghia",
+    "priceMin": 50000,
+    "priceMax": 300000,
+    "hours": [
+      [
+        "09:30",
+        "22:00"
+      ]
+    ],
+    "category": "Ăn nhanh",
+    "image": "/images/restaurants/dakgalbi-tiem-ga-ran-han-quoc-tran-dai-nghia.webp",
+    "imageSource": "https://down-vn.img.susercontent.com/vn-11134513-7r98o-lsvakhftv15l62",
+    "sourceUrl": "https://www.foody.vn/ha-noi/dakgalbi-tiem-ga-ran-han-quoc-tran-dai-nghia",
+    "observedAt": "2026-12-10T01:15:29.485952+00:00"
+  },
+  {
+    "slug": "mukbang-do-an-han-quoc-tran-dai-nghia",
+    "name": "Mukbang - Đồ Ăn Hàn Quốc - Trần Đại Nghĩa",
+    "address": "239 Trần Đại Nghĩa, P. Đồng Tâm",
+    "latitude": 20.9974781,
+    "longitude": 105.8460592,
+    "coordinateSource": "https://www.foody.vn/ha-noi/mukbang-do-an-han-quoc-tran-dai-nghia",
+    "priceMin": null,
+    "priceMax": null,
+    "hours": [
+      [
+        "09:30",
+        "21:30"
+      ]
+    ],
+    "category": "Ăn nhanh",
+    "image": "/images/restaurants/mukbang-do-an-han-quoc-tran-dai-nghia.webp",
+    "imageSource": "https://down-vn.img.susercontent.com/vn-11134513-7r98o-lw588ygk9wpn77",
+    "sourceUrl": "https://www.foody.vn/ha-noi/mukbang-do-an-han-quoc-tran-dai-nghia",
+    "observedAt": "2026-12-10T01:15:29.562172+00:00"
+  }
+]

@@ -1,4 +1,6 @@
-# HUST FoodMap — Next.js + React + NestJS
+# HUST FoodMap - Next.js + React + NestJS
+
+Bản ứng dụng hiện tại dùng Supabase, 13 quán lấy từ nguồn công khai và tài khoản thật. Hướng dẫn chi tiết và phạm vi đã kiểm thử: [APP_READY.md](APP_READY.md). Trang đăng nhập: `/dang-nhap`. Điện thoại mở danh sách trước, có nút riêng để xem bản đồ.
 
 Ứng dụng tìm quán ăn cho sinh viên HUST. Frontend Next.js App Router và backend NestJS chạy độc lập trong npm workspace, dùng chung các kiểu dữ liệu TypeScript. React xử lý tìm kiếm, bộ lọc, sidebar và bản đồ tương tác.
 
@@ -27,15 +29,15 @@ Yêu cầu Node.js 22.12+ và npm. Chạy từ thư mục `D:\GR2\hust_foodmap`:
 
 ```powershell
 npm install
-Copy-Item apps/web/.env.example apps/web/.env.local
-Copy-Item apps/api/.env.example apps/api/.env
+if (!(Test-Path apps/web/.env.local)) { Copy-Item apps/web/.env.example apps/web/.env.local }
+if (!(Test-Path apps/api/.env)) { Copy-Item apps/api/.env.example apps/api/.env }
 npm run dev
 ```
 
 - Next.js: http://localhost:5173
 - NestJS: http://localhost:3000/api/health
 
-`npm run dev` chạy cả hai ứng dụng và theo dõi thay đổi. Có thể chạy riêng bằng `npm run dev:web` hoặc `npm run dev:api`. Các giá trị mặc định cho phép chạy local mà không cần tạo file env.
+`npm run dev` chạy cả hai ứng dụng và theo dõi thay đổi. Có thể chạy riêng bằng `npm run dev:web` hoặc `npm run dev:api`. Cần cấu hình database trong `apps/api/.env`. Máy hiện tại đã có cấu hình, không chép đè file này. Không cấu hình DB sẽ báo lỗi kết nối, không tự chuyển sang dữ liệu mẫu.
 
 ## Build và kiểm thử
 
@@ -48,7 +50,18 @@ npm run preview
 
 `npm run preview` hoặc `npm start` chạy NestJS và bản build Next.js tại http://localhost:3001. `npm run start:api` và `npm run start:web` chạy riêng từng dịch vụ. Khi triển khai, chạy Next.js bằng Node với `next start`; không dùng static hosting cho thư mục `.next`. Next.js chuyển tiếp `/api` đến NestJS qua cấu hình rewrites. Worker MapLibre và ảnh WebP responsive được chuẩn bị tự động trước dev/build.
 
-Route trang chủ là Server Component, tải catalog từ NestJS khi có request và truyền dữ liệu vào client feature. Server loader chỉ dùng URL backend nội bộ; lần render đầu không phải chờ thêm một request catalog trong trình duyệt. Route dùng `force-dynamic` nên build không yêu cầu API đang chạy. Client feature giữ các thao tác bản đồ, tìm kiếm, bộ lọc và local storage; module MapLibre được tải riêng trên trình duyệt. Các route có loading/error boundary và catalog có nút thử lại khi backend tạm thời mất kết nối.
+Route trang chủ là Server Component, tải catalog từ NestJS khi có request và truyền dữ liệu vào client feature. Route dùng `force-dynamic`, build không yêu cầu API đang chạy. Module MapLibre tải riêng. Trên mobile, bản đồ tải khi người dùng mở bản đồ hoặc xem tuyến đi bộ. Dữ liệu tài khoản lưu DB; localStorage chỉ giữ giao diện. Có loading/error boundary và nút thử lại khi backend mất kết nối.
+
+## Quản lý quán
+
+Mở `/admin` để thêm, sửa, hiện hoặc ẩn quán. Tài khoản cần có quyền `owner` hoặc `admin`.
+Trên máy quản trị có `DIRECT_URL`, cấp quyền cho một tài khoản FoodMap đã đăng ký bằng:
+
+```powershell
+npm run admin:grant -- email@example.com
+```
+
+Chọn **Chỉ lưu nguồn** nếu mới có tên, địa chỉ và liên kết. Quán xuất hiện trên bản đồ sau khi bổ sung tọa độ, nhóm món, ảnh và chọn **Hiển thị quán**. Các trường giá và giờ có thể để trống nếu chưa đối chiếu được. Migration `012_restaurant_admin.sql` nằm trong quy trình `npm run app:deploy`.
 
 ## API đang hoạt động
 
@@ -57,8 +70,16 @@ Route trang chủ là Server Component, tải catalog từ NestJS khi có reques
 | GET | `/api/health` | Trạng thái backend |
 | GET | `/api/restaurants` | Danh sách quán |
 | GET | `/api/restaurants/:id` | Chi tiết quán, trả 404 khi không tồn tại |
+| GET | `/api/restaurants/:id/reviews` | Nhận xét công khai |
+| POST | `/api/auth/register`, `/api/auth/login`, `/api/auth/logout` | Tài khoản và phiên |
+| GET | `/api/auth/session` | Khôi phục dữ liệu tài khoản |
+| PUT/DELETE | `/api/me/saved/:id` | Lưu/bỏ lưu quán |
+| PUT | `/api/me/reviews/:id` | Điểm và nhận xét |
+| PUT | `/api/me/crowd/:id` | Báo độ đông |
+| PUT/DELETE | `/api/me/plan` | Tạo, sửa, hủy kế hoạch |
+| POST | `/api/me/plan/checkin` | Đánh dấu đã đến |
 
-Danh sách hỗ trợ `q`, `category`, `maxPrice`, `openOnly=true/false`. DTO và ValidationPipe từ chối query sai định dạng hoặc trường không hỗ trợ. Phản hồi quán dùng `{ data, source: "sample", updatedAt: null }`.
+Danh sách hỗ trợ `q`, `category`, `maxPrice`, `openOnly=true/false`. DTO và ValidationPipe từ chối query sai định dạng hoặc trường không hỗ trợ. Phản hồi dùng `{ data, source, updatedAt }`: fixture có source="sample" và updatedAt=null; catalog PostgreSQL giữ nguồn dữ liệu và mốc cập nhật từ database.
 
 Next.js tải catalog từ API NestJS trên server, sau đó React tìm kiếm/lọc/sắp xếp trong bộ dữ liệu đã tải để sidebar và marker phản hồi nhanh. Có loading, timeout, lỗi và nút thử lại nếu API chưa hoạt động. Dữ liệu fixture chỉ nằm trong backend.
 
@@ -78,10 +99,10 @@ Backend đọc `apps/api/.env`: `PORT`, `HOST`, `CORS_ORIGINS` (danh sách origi
 
 Bộ lọc ngân sách hỗ trợ 20k–100k, bước 5k và các mức chọn nhanh. Nút thùng rác cạnh “Đang mở” xóa điều kiện lọc, nhóm món và vùng bản đồ, giữ nguyên từ khóa. Mặc định không giới hạn thời gian/đi bộ và không bật lọc đang mở; giới hạn ngân sách vẫn là 100k. Hộp lọc hiển thị số kết quả dự kiến trước khi áp dụng.
 
-Điểm xuất phát dùng Geolocation của trình duyệt sau khi được cấp quyền, cập nhật theo vị trí thiết bị. Tọa độ chỉ giữ trong bộ nhớ, không lưu vào URL/local storage. Cần HTTPS khi triển khai (localhost hỗ trợ development). Khi chưa lấy được vị trí, giao diện báo rõ và thời gian là dữ liệu mẫu. Khi có vị trí, thời gian đi là ước tính từ khoảng cách đường thẳng ở 80 m/phút, chưa phải tuyến đi bộ thực tế; thời gian quay về trường vẫn là dữ liệu mẫu.
+Điểm xuất phát dùng Geolocation sau khi được cấp quyền. Tọa độ chỉ giữ trong bộ nhớ. Cần HTTPS khi triển khai; localhost hỗ trợ development. Khi chưa có vị trí dùng các mốc trong trường. Thời gian đi/về ước tính theo khoảng cách ở 80 m/phút, không phải thời gian định tuyến thực tế.
 
-Giữ bố cục desktop-first: sidebar cuộn độc lập, map navy tối, marker ảnh có giá/rating, thẻ active có thời gian đi bộ và nút chi tiết. Hover/click đồng bộ hai chiều; click marker cuộn đến card. Clustering GeoJSON chạy trong worker; photo pin hiển thị khi zoom gần. Mobile dùng bottom sheet với click, kéo và phím điều hướng. Thiết kế dùng DESIGN_VARIANCE=4, MOTION_INTENSITY=2, VISUAL_DENSITY=7.
+Desktop giữ sidebar cuộn độc lập và bản đồ; hover/click đồng bộ hai chiều. Mobile hiện danh sách ngay, chạm quán để xem chi tiết và có nút Bản đồ riêng. Xem [quy ước thiết kế](design-system/foodmap-application.md).
 
-**Nhà hàng, giá, rating, vị trí, độ đông và thời gian đi bộ vẫn là dữ liệu minh họa.** Khi chưa có VIETMAP style, ứng dụng dùng [OpenFreeMap Dark](https://openfreemap.org/quick_start/) với dữ liệu đường phố, hỗ trợ zoom/pan ra ngoài HUST. Cần mạng để tải nền bản đồ. `NEXT_PUBLIC_MAP_OFFLINE=true` bật bản đồ khuôn viên minh họa giới hạn cho demo ngoại tuyến; URL VIETMAP được cấu hình luôn được ưu tiên. Vị trí quán mẫu không dùng để dẫn đường. API hiện là catalog chỉ đọc, chưa có database, đăng nhập thật, routing hoặc realtime. Lưu quán, rating và kế hoạch ăn là phiên thử trên thiết bị; không được chuyển thành dữ liệu server trong lần đổi cấu trúc này. `packages/contracts` có các interface cho giai đoạn tích hợp tiếp theo, chưa phải endpoint đã triển khai.
+Catalog sử dụng thông tin công khai có nguồn và ngày đối chiếu tại từng quán. Các quán sample cũ được ẩn khỏi catalog thật. Đăng ký/đăng nhập, lưu quán, đánh giá và nhận xét, báo độ đông, kế hoạch và đánh dấu đến lưu trong Supabase. Đồng bộ bằng polling 30 giây và cập nhật sau thao tác. `NEXT_PUBLIC_MAP_PROVIDER=openfreemap` dùng bản đồ đường phố OpenFreeMap. Thực đơn chưa có nguồn đáng tin cậy hiển thị trạng thái thiếu và liên kết đến quán. Tuyến A* chỉ hỗ trợ mạng đường cục bộ quanh HUST; có thêm liên kết Google Maps. Xem [APP_READY.md](APP_READY.md).
 
 Xem [VERIFICATION.md](./VERIFICATION.md) để biết các kiểm thử và giới hạn. Script/ảnh kiểm tra trình duyệt nằm trong `output/playwright/` và được gitignore. Tham khảo cấu trúc framework tại [NestJS](https://docs.nestjs.com/first-steps) và [Next.js App Router](https://nextjs.org/docs/app/getting-started).

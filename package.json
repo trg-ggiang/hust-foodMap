@@ -19,7 +19,21 @@
     "start:api": "npm run start -w @hust-foodmap/api",
     "start:web": "npm run start -w @hust-foodmap/web",
     "preview": "npm run start",
-    "test": "npm run test -w @hust-foodmap/api"
+    "test": "npm run test -w @hust-foodmap/api",
+    "db:validate": "node database/validate-schema.mjs && node database/validate-deployment.mjs",
+    "db:plan": "node database/deploy.mjs --plan",
+    "db:deploy": "node database/deploy.mjs --apply",
+    "db:verify": "node database/deploy.mjs --verify",
+    "db:reader": "node database/deploy.mjs --provision-reader",
+    "db:export": "node database/export-data.mjs",
+    "db:test-live": "node scripts/verify-live-api.mjs",
+    "app:deploy": "node scripts/deploy-app.mjs",
+    "admin:grant": "node scripts/grant-restaurant-admin.mjs",
+    "app:test-live": "node scripts/verify-application.mjs",
+    "report:pdf": "python scripts/generate-final-report.py",
+    "report:gr2": "python scripts/generate-gr2-report.py",
+    "db:test-normalization": "node scripts/test-normalization.mjs",
+    "db:audit-normalization": "node scripts/audit-normalization.mjs"
   },
   "devDependencies": {
     "concurrently": "^9.2.0",

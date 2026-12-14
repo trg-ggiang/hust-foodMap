@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import "maplibre-gl/dist/maplibre-gl.css";
 import type { WalkingRoute } from "../model/walking-route";
 import { createPortal } from "react-dom";
 import {
@@ -21,6 +22,7 @@ import {
   MagnifyingGlass,
   Stack,
   ArrowClockwise,
+  ForkKnife,
 } from "@phosphor-icons/react";
 import { applyDarkMapTheme, getMapProvider, type MapTheme } from "@/lib/map-provider";
 import { type Restaurant } from "@/lib/data";
@@ -384,8 +386,7 @@ export default function DiscoveryMap({
               }}
             >
               <span className="cluster-photos">
-                <img src="/images/rice.jpg" alt="" width="36" height="36" />
-                <img src="/images/noodles.jpg" alt="" width="36" height="36" />
+                <ForkKnife size={36} aria-hidden="true" />
               </span>
               <strong>{pin.count} quán</strong>
               <span>Phóng to để khám phá</span>
@@ -477,14 +478,14 @@ export default function DiscoveryMap({
           <p>
             {getMapProvider(theme).illustrative
               ? "Bản đồ minh họa ngoại tuyến. Vị trí quán là dữ liệu mẫu, không dùng để dẫn đường."
-              : "Bản đồ đường phố. Vị trí quán và thời gian đi bộ là dữ liệu mẫu."}
+              : "Bản đồ đường phố. Tọa độ theo nguồn quán; thời gian đi bộ là ước tính khoảng cách."}
           </p>
         </div>
       ) : null}
       <div className="map-legend">
         <span><i className="plan-swatch" data-demand="high" /> Từ {BUSY_PLAN_THRESHOLD} người</span>
         <span><i className="plan-swatch" data-demand="low" /> Dưới {BUSY_PLAN_THRESHOLD} người</span>
-        <span>Dự định đến (mẫu)</span>
+        <span>Dự định đến</span>
       </div>
       {getMapProvider(theme).illustrative ? (
         <div className="map-attribution">MapLibre | {getMapProvider(theme).name}</div>

@@ -1,5 +1,6 @@
 import type { Restaurant } from "@hust-foodmap/contracts";
 import { matchesFoodGroup } from "@hust-foodmap/contracts/food-groups";
+import { origins } from '@/lib/data';
 
 export type View = "explore" | "saved" | "plans";
 
@@ -119,9 +120,10 @@ export function getActiveFilterCount(filters: Filters): number {
 }
 
 export function getWalkingMinutes(restaurant: Restaurant, origin: number, position?: [number, number] | null): number {
-  if (position) {
+  const start=position??origins[origin]?.coordinate;
+  if (start) {
     const rad = (n: number) => n * Math.PI / 180;
-    const [lng, lat] = position;
+    const [lng, lat] = start;
     const [toLng, toLat] = restaurant.coordinate;
     const a = Math.sin(rad(toLat - lat) / 2) ** 2 + Math.cos(rad(lat)) * Math.cos(rad(toLat)) * Math.sin(rad(toLng - lng) / 2) ** 2;
     const metres = 6371000 * 2 * Math.asin(Math.sqrt(Math.min(1, a)));
@@ -137,8 +139,8 @@ export function getMealMinutes(
   returnOrigin: number,
   position?: [number, number] | null,
 ): number {
-  return getWalkingMinutes(restaurant, origin, position) + restaurant.walk
-    + restaurant.wait + 20 + (returnOrigin === 1 ? 2 : returnOrigin === 2 ? 1 : 0);
+  return getWalkingMinutes(restaurant, origin, position) + getWalkingMinutes(restaurant, returnOrigin)
+    + (restaurant.wait ?? 0) + 20;
 }
 
 function normalizeText(value: string): string {

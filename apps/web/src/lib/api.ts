@@ -1,12 +1,12 @@
 import type { DataEnvelope, Restaurant } from "@hust-foodmap/contracts";
-const base = (process.env.NEXT_PUBLIC_API_URL || "/api").replace(/\/$/, "");
+const base = "/api";
 export async function loadRestaurants(
   signal?: AbortSignal,
 ): Promise<DataEnvelope<Restaurant[]>> {
   const response = await fetch(`${base}/restaurants`, {
     signal: signal
-      ? AbortSignal.any([signal, AbortSignal.timeout(10000)])
-      : AbortSignal.timeout(10000),
+      ? AbortSignal.any([signal, AbortSignal.timeout(20000)])
+      : AbortSignal.timeout(20000),
     cache: "no-store",
     headers: { Accept: "application/json" },
   });

@@ -5,8 +5,14 @@ export interface Restaurant {
   /** All food groups served; category remains the primary display label. */
   categories?: string[];
   address: string;
+  phone?:string|null; crowdAt?:string|null; staff?:boolean;
   price: number;
   maxPrice: number;
+  priceKnown?: boolean;
+  sourceUrl?: string;
+  sourceCheckedAt?: string;
+  dataSource?: string;
+  hours?: [string,string][] | null;
   rating: number;
   reviews: number;
   walk: number;
@@ -24,6 +30,14 @@ export interface DataEnvelope<T> {
   data: T;
   source: "verified" | "unverified" | "sample";
   updatedAt: string | null;
+}
+export interface AccountPlan { id:string; restaurantId:string; arrival:string; people:number; expires:number; status:'planned'|'arrived' }
+export interface StaffVenue {slug:string;name:string;address:string}
+export interface PublicReview {id:string;author:string;rating:number;body:string;createdAt:string;taste:number;portion:number;value:number;verified:boolean;hasPhoto:boolean}
+export interface AccountState {
+  user:{id:string;name:string;email:string;emailVerified:boolean}|null;
+  saved:string[];plan:AccountPlan|null;
+  reviews:Record<string,{rating:number;body?:string;taste?:number;portion?:number;value?:number;photoId?:string;history:number[]}>;
 }
 export interface RestaurantQuery {
   text: string;
@@ -83,4 +97,45 @@ export interface FoodMapService {
     stars: number,
   ): Promise<{ currentRating: number; historyId: string }>;
   subscribe(onEvent: (event: RealtimeEvent) => void): () => void;
+}
+
+export interface RestaurantSourceDraft {
+  phone?:string|null;
+  name: string;
+  address: string;
+  sourceUrl: string;
+}
+
+export interface AdminRestaurant extends RestaurantSourceDraft {
+  slug:string;
+  id: string;
+  status: 'active' | 'inactive';
+  latitude: number;
+  longitude: number;
+  description: string | null;
+  duration: number;
+  image: string;
+  priceMin: number | null;
+  priceMax: number | null;
+  categories: string[];
+  hours: [string, string][];
+}
+
+export interface AdminCatalog {
+  restaurants: AdminRestaurant[];
+  drafts: RestaurantSourceDraft[];
+}
+
+export interface SaveAdminRestaurant extends RestaurantSourceDraft {
+  id?: string;
+  status: 'draft' | 'active' | 'inactive';
+  latitude?: number;
+  longitude?: number;
+  description?: string;
+  duration?: number;
+  photo?: string;
+  priceMin?: number;
+  priceMax?: number;
+  categories?: string[];
+  hours?: [string, string][];
 }
