@@ -6,6 +6,7 @@ COPY apps/web/package.json apps/web/
 COPY packages/contracts/ packages/contracts/
 RUN npm ci --no-audit --no-fund
 COPY apps/ apps/
+COPY database/certs/supabase-root-2021.crt database/certs/supabase-root-2021.crt
 ENV NEXT_TELEMETRY_DISABLED=1 API_INTERNAL_URL=http://127.0.0.1:3000
 RUN npm run build && mkdir -p apps/web/.next/cache && chown -R node:node apps/web/.next/cache
 USER node

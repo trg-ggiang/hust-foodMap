@@ -11,6 +11,9 @@
 !apps/web/postcss.config.*
 !apps/web/public/**
 !apps/web/scripts/**
+!database/
+!database/certs/
+!database/certs/supabase-root-2021.crt
 !packages/
 !packages/contracts/**
 **/node_modules
