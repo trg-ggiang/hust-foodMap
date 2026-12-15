@@ -113,12 +113,13 @@ export function FoodMap({ restaurants: initialRestaurants }: { restaurants: Rest
     [toast, setToast] = useState("");
   const [walkingRoute, setWalkingRoute] = useState<WalkingRoute | null>(null);
   const [routing, setRouting] = useState(false);
+  const [sampleReviews, setSampleReviews] = useState<{id:string;rating:number;body:string}[]>([]);
   const [publicReviews,setPublicReviews]=useState<PublicReview[]|null>(null);
   const [reviewError,setReviewError]=useState('');
   useEffect(()=>{
     if(!selected||!detailOpen)return;
-    let active=true;setPublicReviews(null);setReviewError('');
-    accountRequest<{data:NonNullable<typeof publicReviews>}>('restaurants/'+encodeURIComponent(selected)+'/reviews').then(result=>{if(active)setPublicReviews(result.data);}).catch(()=>{if(active){setPublicReviews([]);setReviewError('Chưa tải được đánh giá. Hãy đóng và mở lại chi tiết.');}});
+    let active=true;setPublicReviews(null);setSampleReviews([]);setReviewError('');
+    accountRequest<{data:NonNullable<typeof publicReviews>;samples?:typeof sampleReviews}>('restaurants/'+encodeURIComponent(selected)+'/reviews').then(result=>{if(active){setPublicReviews(result.data);setSampleReviews(result.samples ?? []);}}).catch(()=>{if(active){setPublicReviews([]);setReviewError('Chưa tải được đánh giá. Hãy đóng và mở lại chi tiết.');}});
     return()=>{active=false;};
   },[selected,detailOpen,account.reviews]);
   async function showWalkingRoute(destination: Restaurant) {
@@ -992,6 +993,12 @@ export function FoodMap({ restaurants: initialRestaurants }: { restaurants: Rest
                   {item.hasPhoto&&<img loading="lazy" className="review-photo" alt={'Ảnh đánh giá của '+item.author} src={'/api/review-photos/'+item.id+'?v='+encodeURIComponent(item.createdAt)}/>}<small>{new Date(item.createdAt).toLocaleDateString('vi-VN')}</small></article>):<p className="helper">Chưa có nhận xét từ người dùng FoodMap.</p>}
                 {reviewError&&<p role="alert" className="form-error">{reviewError}</p>}
               </div>
+              {sampleReviews.length>0&&<section className="public-reviews" aria-labelledby="sample-review-heading">
+                <h3 id="sample-review-heading">Đánh giá mẫu</h3>
+                {sampleReviews.map(item=><article key={item.id}>
+                  <strong>{item.rating}/5 sao</strong><p>{item.body}</p>
+                </article>)}
+              </section>}
               <h3>Báo độ đông tại quán</h3><p className="helper">Chỉ báo khi bạn đang ở quán. Hiển thị báo cáo gần nhất trong 2 giờ.</p>
               <div className="crowd-actions">{(['Vắng','Bình thường','Đông'] as const).map(level=><button key={level} className="secondary-button" disabled={mutationBusy} onClick={()=>{if(!signedIn){setAccountOpen(true);return;}void mutate('me/crowd/'+encodeURIComponent(current.id),'PUT',{level}).then(ok=>{if(ok)notify('Đã gửi báo cáo độ đông: '+level);});}}>{level}</button>)}</div>
               <div className="detail-actions">

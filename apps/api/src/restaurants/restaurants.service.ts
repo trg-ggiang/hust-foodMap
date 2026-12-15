@@ -3,6 +3,7 @@ import type { DataEnvelope, Restaurant } from "@hust-foodmap/contracts";
 import { matchesFoodGroup } from "@hust-foodmap/contracts/food-groups";
 import { restaurants } from "./restaurant.fixtures";
 import { RestaurantQueryDto } from "./restaurant-query.dto";
+import { sampleReviews } from "./restaurant-review.fixtures";
 import { CatalogRepository } from "./catalog.repository";
 const sampleCatalog = {
   source: "sample" as const,
@@ -20,7 +21,10 @@ const normalize = (value: string) =>
 @Injectable()
 export class RestaurantsService {
   constructor(private readonly catalog: CatalogRepository) {}
-  async reviews(id:string) {await this.get(id);return {data:await this.catalog.reviews(id)};}
+  async reviews(id: string) {
+    const { data: restaurant } = await this.get(id);
+    return { data: await this.catalog.reviews(id), samples: sampleReviews(restaurant) };
+  }
   async list(query: RestaurantQueryDto): Promise<DataEnvelope<Restaurant[]>> {
     const envelope = process.env.CATALOG_SOURCE === 'sample'
       ? sampleCatalog
