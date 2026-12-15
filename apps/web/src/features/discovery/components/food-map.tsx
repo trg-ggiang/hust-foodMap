@@ -60,7 +60,7 @@ import { DiscoveryHeader, type DiscoveryView as View } from "./discovery-navigat
 import { useUserLocation } from "../hooks/use-user-location";
 import { useDiscoveryQuery } from "../hooks/use-discovery-query";
 import { ReviewEditor } from './review-editor';
-import type { PublicReview } from '@hust-foodmap/contracts';
+import type { PublicReview, SampleRestaurantReview } from '@hust-foodmap/contracts';
 import { defaultFilters as defaults, type Filters, getWalkingMinutes, getMealMinutes, selectDiscoveryRestaurants, getActiveFilterCount } from "../model/discovery-query";
 const categories = [
   { name: "Tất cả", icon: ForkKnife },
@@ -113,7 +113,7 @@ export function FoodMap({ restaurants: initialRestaurants }: { restaurants: Rest
     [toast, setToast] = useState("");
   const [walkingRoute, setWalkingRoute] = useState<WalkingRoute | null>(null);
   const [routing, setRouting] = useState(false);
-  const [sampleReviews, setSampleReviews] = useState<{id:string;rating:number;body:string}[]>([]);
+  const [sampleReviews, setSampleReviews] = useState<SampleRestaurantReview[]>([]);
   const [publicReviews,setPublicReviews]=useState<PublicReview[]|null>(null);
   const [reviewError,setReviewError]=useState('');
   useEffect(()=>{
@@ -912,14 +912,17 @@ export function FoodMap({ restaurants: initialRestaurants }: { restaurants: Rest
                 {current.address}
               </p>
               <div className="venue-contact">
-                <span>Số điện thoại · {canCall ? current.phone : "Chưa cập nhật"}</span>
+                <span>Số điện thoại · {canCall ? current.phone
+                  : current.sample?.phone ? `${current.sample.phone} (số mẫu)` : "Chưa cập nhật"}</span>
                 {canCall && <a className="primary-button" href={`tel:${phone}`}>
                   <Phone size={17} aria-hidden="true" /> Gọi quán
                 </a>}
               </div>
               <p className="helper">Giờ mở cửa · {current.hours?.length
                 ? current.hours.map(h=>h.map(t=>t.slice(0,5)).join('–')).join(', ')
-                : 'Chưa cập nhật'}</p>
+                : current.sample?.hours?.length
+                  ? `${current.sample.hours.map(pair => pair.join("–")).join(", ")} (giờ mẫu)`
+                  : 'Chưa cập nhật'}</p>
               <div className="detail-status">
                 <span className="soft-badge">
                   {current.open == null ? "Chưa có giờ công bố" : current.open ? "Đang mở theo giờ công bố" : "Ngoài giờ công bố"}
@@ -997,6 +1000,7 @@ export function FoodMap({ restaurants: initialRestaurants }: { restaurants: Rest
                 <h3 id="sample-review-heading">Đánh giá mẫu</h3>
                 {sampleReviews.map(item=><article key={item.id}>
                   <strong>{item.rating}/5 sao</strong><p>{item.body}</p>
+                  <img loading="lazy" decoding="async" className="review-photo" alt="Ảnh minh họa cho đánh giá mẫu" src={item.image} />
                 </article>)}
               </section>}
               <h3>Báo độ đông tại quán</h3><p className="helper">Chỉ báo khi bạn đang ở quán. Hiển thị báo cáo gần nhất trong 2 giờ.</p>

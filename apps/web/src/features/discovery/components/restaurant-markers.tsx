@@ -8,6 +8,12 @@ function demandLabel(plans: number) {
   return `${plans} người dự định đến`;
 }
 
+function mapRating(restaurant: Restaurant) {
+  if (restaurant.reviews) return Number(restaurant.rating).toFixed(1);
+  const sample = restaurant.sample?.rating;
+  return sample ? `${sample.average.toFixed(1)} mẫu` : null;
+}
+
 export type SearchResultHighlightState =
   "idle" | "match" | "hover" | "selected";
 export function searchResultHighlightState(
@@ -36,13 +42,14 @@ export function MapRestaurantMarker({
   onSelect,
   onHover,
 }: MarkerProps) {
+  const rating = mapRating(r);
   return (
     <button
       className="food-pin"
       data-highlight={highlight}
       data-demand={r.plans >= BUSY_PLAN_THRESHOLD ? "high" : "low"}
       data-food-pin={r.id}
-      aria-label={`${r.name}, ${r.priceKnown === false ? "chưa có giá" : "giá từ " + compactPrice(r.price)}, ${r.rating} sao, ${demandLabel(r.plans)}`}
+      aria-label={`${r.name}, ${r.priceKnown === false ? "chưa có giá" : "giá từ " + compactPrice(r.price)}, ${rating ? "đánh giá " + rating : "chưa có đánh giá"}, ${demandLabel(r.plans)}`}
       aria-pressed={false}
       onClick={onSelect}
       onMouseEnter={() => onHover(r.id)}
@@ -58,7 +65,7 @@ export function MapRestaurantMarker({
         <strong>{r.priceKnown === false ? 'Chưa có giá' : 'Từ ' + compactPrice(r.price)}</strong>
         <span>
           <Star size={11} weight="fill" />
-          {r.reviews?Number(r.rating).toFixed(1):'Mới'}
+          {rating ?? "Mới"}
         </span>
       </span>
     </button>
@@ -107,7 +114,7 @@ export function ActiveMapRestaurantMarker({
           <strong>{r.priceKnown === false ? 'Chưa có giá' : 'Từ ' + compactPrice(r.price)}</strong>
           <span>
             <Star size={14} weight="fill" />
-            {r.reviews?Number(r.rating).toFixed(1):'Chưa đánh giá'}
+            {mapRating(r) ?? "Chưa đánh giá"}
           </span>
           <span>
             <PersonSimpleWalk size={16} />

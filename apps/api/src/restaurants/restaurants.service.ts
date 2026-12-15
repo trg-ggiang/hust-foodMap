@@ -3,15 +3,18 @@ import type { DataEnvelope, Restaurant } from "@hust-foodmap/contracts";
 import { matchesFoodGroup } from "@hust-foodmap/contracts/food-groups";
 import { restaurants } from "./restaurant.fixtures";
 import { RestaurantQueryDto } from "./restaurant-query.dto";
-import { sampleReviews } from "./restaurant-review.fixtures";
+import { sampleRestaurantDetails, sampleReviews } from "./restaurant-review.fixtures";
 import { CatalogRepository } from "./catalog.repository";
 const sampleCatalog = {
   source: "sample" as const,
   updatedAt: null,
   data: restaurants.map((restaurant) => ({ ...restaurant, dataSource: "sample" })),
 };
-const publicRestaurant = (row: Restaurant): Restaurant =>
-  row.crowd === "Vừa" ? { ...row, crowd: "Bình thường" } : row;
+const publicRestaurant = (row: Restaurant): Restaurant => ({
+  ...row,
+  crowd: row.crowd === "Vừa" ? "Bình thường" : row.crowd,
+  sample: sampleRestaurantDetails(row),
+});
 const normalize = (value: string) =>
   value
     .normalize("NFD")

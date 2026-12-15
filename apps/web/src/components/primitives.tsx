@@ -55,7 +55,9 @@ export function RestaurantFacts({ restaurant: r }: { restaurant: Restaurant }) {
       </strong>
       <span>
         <Star size={14} weight="fill" className="star" />
-        {r.reviews ? <>{Number(r.rating).toFixed(1)} <small>({r.reviews})</small></> : <small>Chưa có đánh giá</small>}
+        {r.reviews ? <>{Number(r.rating).toFixed(1)} <small>({r.reviews})</small></>
+          : r.sample?.rating ? <>{r.sample.rating.average.toFixed(1)} <small>({r.sample.rating.count} mẫu)</small></>
+          : <small>Chưa có đánh giá</small>}
       </span>
       <span>
         <PersonSimpleWalk size={16} />
@@ -115,8 +117,12 @@ export function RestaurantSidebarCard({
           <h2>{r.name}</h2>
           <RestaurantFacts restaurant={r} />
           <div className="card-status">
-            <span className={r.open ? "open" : "closed-text"}>
-              {r.hours?.length?(r.open?'Đang mở · ':'Đã đóng · ')+r.hours.map(pair=>pair.join('–')).join(', '):'Chưa có giờ mở cửa'}
+            <span className={r.hours?.length ? (r.open ? "open" : "closed-text") : undefined}>
+              {r.hours?.length
+                ? (r.open ? "Đang mở · " : "Đã đóng · ") + r.hours.map(pair => pair.join("–")).join(", ")
+                : r.sample?.hours?.length
+                  ? "Giờ mẫu · " + r.sample.hours.map(pair => pair.join("–")).join(", ")
+                  : "Chưa có giờ mở cửa"}
             </span>
             <span className={r.crowd === "Đông" ? "busy" : ""}>
               {r.crowd==='Vừa'?'Bình thường':r.crowd ? r.crowd : "Chưa rõ độ đông"}

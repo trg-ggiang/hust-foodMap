@@ -1,4 +1,4 @@
-import type { Restaurant } from "@hust-foodmap/contracts";
+import type { Restaurant, SampleRestaurantReview } from "@hust-foodmap/contracts";
 
 const examples = [
   { rating: 4, body: "Món nêm vừa miệng. Phần ăn hợp cho một bữa trưa nhanh." },
@@ -8,13 +8,35 @@ const examples = [
   { rating: 4, body: "Khẩu phần vừa đủ. Có thể thử gọi món khác vào lần sau." },
 ];
 
-export function sampleReviews(restaurant: Restaurant) {
-  const seed = Array.from(restaurant.id).reduce(
+function sampleSeed(id: string) {
+  return Array.from(id).reduce(
     (hash, character) => (Math.imul(hash, 31) + character.charCodeAt(0)) >>> 0,
     0,
   );
+}
+
+export function sampleReviews(restaurant: Restaurant): SampleRestaurantReview[] {
+  const seed = sampleSeed(restaurant.id);
   return Array.from({ length: 3 + seed % 3 }, (_, index) => ({
     ...examples[(seed + index) % examples.length],
     id: `sample-${restaurant.id}-${index}`,
+    image: restaurant.image,
   }));
+}
+
+export function sampleRestaurantDetails(restaurant: Restaurant): Restaurant["sample"] {
+  const sample: NonNullable<Restaurant["sample"]> = {};
+  if (!restaurant.phone?.trim()) {
+    const suffix = String(1 + sampleSeed(restaurant.id) % 999).padStart(3, "0");
+    sample.phone = `0000 000 ${suffix}`;
+  }
+  if (!restaurant.hours?.length) sample.hours = [["09:00", "21:00"]];
+  if (!restaurant.reviews) {
+    const reviews = sampleReviews(restaurant);
+    sample.rating = {
+      average: reviews.reduce((total, review) => total + review.rating, 0) / reviews.length,
+      count: reviews.length,
+    };
+  }
+  return Object.keys(sample).length ? sample : undefined;
 }

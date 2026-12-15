@@ -15,6 +15,11 @@ export interface Restaurant {
   hours?: [string,string][] | null;
   rating: number;
   reviews: number;
+  sample?: {
+    phone?: string;
+    hours?: [string, string][];
+    rating?: { average: number; count: number };
+  };
   walk: number;
   wait: number;
   open: boolean;
@@ -25,6 +30,12 @@ export interface Restaurant {
   reason: string;
   amenities: string[];
   menu: { name: string; price: number }[];
+}
+export interface SampleRestaurantReview {
+  id: string;
+  rating: number;
+  body: string;
+  image: string;
 }
 export interface DataEnvelope<T> {
   data: T;
