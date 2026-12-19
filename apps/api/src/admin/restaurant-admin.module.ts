@@ -28,11 +28,11 @@ class SaveRestaurantDto {
 }
 
 function catalogError(code: string | undefined) {
-  if (code === '42501') throw new ForbiddenException('Tài khoản này chưa có quyền quản lý quán.');
-  if (code === '23505') throw new ConflictException('Tên và địa chỉ quán hoặc liên kết nguồn đã được sử dụng.');
-  if (code === 'P0002') throw new NotFoundException('Quán không còn trong danh sách. Hãy tải lại trang.');
+  if (code === '42501') throw new ForbiddenException('店舗の管理権限がありません。');
+  if (code === '23505') throw new ConflictException('店舗名・住所または出典URLが重複しています。');
+  if (code === 'P0002') throw new NotFoundException('店舗は掲載されていません。');
   if (code === '22023' || code === '23514' || code === '22007') {
-    throw new BadRequestException('Thông tin quán chưa hợp lệ. Hãy kiểm tra tọa độ, giá, giờ mở cửa và ảnh.');
+    throw new BadRequestException('店舗情報が無効です。');
   }
 }
 
@@ -48,19 +48,19 @@ class RestaurantAdminController {
     if (input.status !== 'draft') {
       const categories = (input.categories ?? []).map(value => value.trim()).filter(Boolean);
       if (!categories.length || new Set(categories.map(value => value.toLowerCase())).size !== categories.length) {
-        throw new BadRequestException('Nhập ít nhất một nhóm món và bỏ các nhóm trùng nhau.');
+        throw new BadRequestException('重複のないジャンルを1件以上入力してください。');
       }
       const time = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
       const hours = input.hours ?? [];
       if (hours.some(pair => !Array.isArray(pair) || pair.length !== 2
         || !pair.every(value => typeof value === 'string' && time.test(value)) || pair[0] >= pair[1])) {
-        throw new BadRequestException('Giờ đóng phải sau giờ mở trong cùng ngày.');
+        throw new BadRequestException('閉店時刻は開店時刻より後にしてください。');
       }
       if (input.latitude == null || input.longitude == null || input.duration == null) {
-        throw new BadRequestException('Nhập vĩ độ, kinh độ và thời gian ghé trước khi lưu quán.');
+        throw new BadRequestException('緯度・経度・滞在時間を入力してください。');
       }
       if ((input.priceMin == null) !== (input.priceMax == null) || (input.priceMin ?? 0) > (input.priceMax ?? 0)) {
-        throw new BadRequestException('Nhập đủ hai mức giá, với giá cao nhất lớn hơn hoặc bằng giá thấp nhất.');
+        throw new BadRequestException('最低価格と最高価格を正しく入力してください。');
       }
       input.categories = categories;
     }

@@ -1,4 +1,5 @@
 "use client";
+import { catalogLabel } from "@/lib/catalog-labels";
 import type { StaffVenue } from "@hust-foodmap/contracts";
 import { useEffect, useId, useState } from "react";
 import { Eye, EyeSlash, ArrowRight, SignOut } from "@phosphor-icons/react";
@@ -57,7 +58,7 @@ export function AuthForm({
     }
     const email = String(form.get("email")).trim();
     if (registering && !/@sis\.hust\.edu\.vn$/i.test(email)) {
-      setEmailError("Đăng ký bằng email có đuôi @sis.hust.edu.vn.");
+      setEmailError("@sis.hust.edu.vn のメールを入力してください。");
       event.currentTarget
         .querySelector<HTMLInputElement>('[name="email"]')
         ?.focus();
@@ -81,7 +82,7 @@ export function AuthForm({
       } else onSuccess(await accountRequest("auth/login", "POST", input));
     } catch (e) {
       setError(
-        e instanceof Error ? e.message : "Không đăng nhập được. Hãy thử lại.",
+        e instanceof Error ? e.message : "ログインできません。",
       );
     } finally {
       setBusy(false);
@@ -91,29 +92,29 @@ export function AuthForm({
     <div className="auth-form-wrap">
       <Heading>
         {pending
-          ? "Xác minh email"
+          ? "メール認証"
           : registering
-            ? "Tạo tài khoản"
-            : "Đăng nhập"}
+            ? "アカウント登録"
+            : "ログイン"}
       </Heading>
-      <p className="auth-description">
+      {(pending || registering) && <p className="auth-description">
         {pending
-          ? "Mã gồm 6 chữ số đã gửi đến " +
+          ? "6桁のコードを送信しました：" +
             pending.email +
-            ". Mã có hiệu lực 10 phút."
+            "（有効期限10分）"
           : registering
-            ? "Dùng email sinh viên HUST để tạo tài khoản."
-            : "Lưu quán yêu thích và lên kế hoạch cho bữa tiếp theo."}
-      </p>
+            ? "HUSTの学生メール"
+            : ""}
+      </p>}
       {!standalone && (
-        <div className="auth-tabs" aria-label="Tài khoản">
+        <div className="auth-tabs" aria-label="アカウント">
           <button
             type="button"
             aria-pressed={!registering}
             disabled={busy}
             onClick={() => switchMode("login")}
           >
-            Đăng nhập
+            ログイン
           </button>
           <button
             type="button"
@@ -121,7 +122,7 @@ export function AuthForm({
             disabled={busy}
             onClick={() => switchMode("register")}
           >
-            Tạo tài khoản
+            アカウント登録
           </button>
         </div>
       )}
@@ -129,7 +130,7 @@ export function AuthForm({
         <div style={{ display: pending ? "none" : "contents" }}>
           {registering && (
             <label htmlFor={id + "-name"}>
-              Tên của bạn
+              氏名
               <input
                 id={id + "-name"}
                 name="name"
@@ -143,7 +144,7 @@ export function AuthForm({
           )}
           <div className="auth-password-group">
             <label htmlFor={id + "-email"}>
-              {registering ? "Email sinh viên" : "Email"}
+              {registering ? "学生メール" : "メールアドレス"}
             </label>
             <input
               id={id + "-email"}
@@ -155,7 +156,7 @@ export function AuthForm({
               maxLength={254}
               required
               placeholder={
-                registering ? "tenban@sis.hust.edu.vn" : "Email của bạn"
+                registering ? "tenban@sis.hust.edu.vn" : "メールアドレス"
               }
               aria-invalid={emailError ? true : undefined}
               aria-describedby={
@@ -176,13 +177,13 @@ export function AuthForm({
             ) : (
               registering && (
                 <small id={id + "-email-help"}>
-                  Email phải có đuôi @sis.hust.edu.vn.
+                  @sis.hust.edu.vn のメールを入力してください。
                 </small>
               )
             )}
           </div>
           <div className="auth-password-group">
-            <label htmlFor={id + "-password"}>Mật khẩu</label>
+            <label htmlFor={id + "-password"}>パスワード</label>
             <div className="password-field">
               <input
                 id={id + "-password"}
@@ -198,7 +199,7 @@ export function AuthForm({
               />
               <button
                 type="button"
-                aria-label={show ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
+                aria-label={show ? "パスワードを隠す" : "パスワードを表示"}
                 onClick={() => setShow(!show)}
               >
                 {show ? (
@@ -209,13 +210,13 @@ export function AuthForm({
               </button>
             </div>
             {registering && (
-              <small id={id + "-password-help"}>Tối thiểu 8 ký tự.</small>
+              <small id={id + "-password-help"}>8文字以上</small>
             )}
           </div>
         </div>
         {pending && (
           <div key={pending.challenge} className="auth-password-group">
-            <label htmlFor={id + "-code"}>Mã xác minh</label>
+            <label htmlFor={id + "-code"}>認証コード</label>
             <input
               autoFocus
               required
@@ -239,12 +240,12 @@ export function AuthForm({
           type="submit"
         >
           {busy
-            ? "Đang xử lý…"
+            ? "処理中…"
             : pending
-              ? "Xác minh"
+              ? "認証"
               : mode === "login"
-                ? "Đăng nhập"
-                : "Tạo tài khoản"}
+                ? "ログイン"
+                : "アカウント登録"}
           <ArrowRight size={19} />
         </button>
         {pending && (
@@ -256,7 +257,7 @@ export function AuthForm({
               disabled={busy}
               className="secondary-button"
             >
-              Gửi lại mã sau 60 giây
+              60秒後に再送
             </button>
             <button
               type="button"
@@ -264,27 +265,22 @@ export function AuthForm({
               disabled={busy}
               onClick={() => switchMode("register")}
             >
-              Sửa email
+              メールを変更
             </button>
           </>
         )}
       </form>
       {standalone && (
         <div className="login-mode-switch">
-          <span>{registering ? "Đã có tài khoản?" : "Chưa có tài khoản?"}</span>
+          <span>{registering ? "登録済みの方" : "未登録の方"}</span>
           <button
             type="button"
             disabled={busy}
             onClick={() => switchMode(registering ? "login" : "register")}
           >
-            {registering ? "Đăng nhập" : "Tạo tài khoản"}
+            {registering ? "ログイン" : "アカウント登録"}
           </button>
         </div>
-      )}
-      {!standalone && (
-        <p className="auth-footnote">
-          Bạn vẫn có thể khám phá quán mà không cần tài khoản.
-        </p>
       )}
     </div>
   );
@@ -310,7 +306,7 @@ export function AccountPanel({
         if (active) setVenues(rows);
       })
       .catch(() => {
-        if (active) setError("Chưa tải được danh sách quán phụ trách.");
+        if (active) setError("担当店舗を読み込めません。");
       });
     return () => {
       active = false;
@@ -322,11 +318,8 @@ export function AccountPanel({
       <span className="profile-initial">
         {state.user.name.slice(0, 1).toUpperCase()}
       </span>
-      <h2>Chào {state.user.name}!</h2>
+      <h2>{state.user.name}さん</h2>
       <p>{state.user.email}</p>
-      <p className="helper">
-        Quán đã lưu, đánh giá và kế hoạch của bạn được đồng bộ với tài khoản.
-      </p>
       {error && (
         <p className="form-error" role="alert">
           {error}
@@ -336,7 +329,7 @@ export function AccountPanel({
         <section key={venue.slug}>
           <h3>{venue.name}</h3>
           <p>{venue.address}</p>
-          <p>Cập nhật độ đông của quán</p>
+          <p>混雑状況を更新</p>
           <div className="crowd-actions">
             {(["Vắng", "Vừa", "Đông"] as const).map((level) => (
               <button
@@ -357,7 +350,7 @@ export function AccountPanel({
                     setNotice(
                       venue.name +
                         " · " +
-                        (level === "Vừa" ? "Bình thường" : level),
+                        catalogLabel(level),
                     );
                   } catch (e) {
                     setError((e as Error).message);
@@ -366,7 +359,7 @@ export function AccountPanel({
                   }
                 }}
               >
-                {level === "Vừa" ? "Bình thường" : level}
+                {catalogLabel(level)}
               </button>
             ))}
           </div>
@@ -389,7 +382,7 @@ export function AccountPanel({
         }}
       >
         <SignOut size={19} />
-        Đăng xuất
+        ログアウト
       </button>
     </div>
   );

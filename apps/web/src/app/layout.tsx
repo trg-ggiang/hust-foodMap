@@ -7,9 +7,9 @@ import "./food-map.css";
 import "./application.css";
 
 export const metadata: Metadata = {
-  title: "HUST FoodMap | Ăn ngon, gần Bách khoa",
+  title: "HUST FoodMap | HUST周辺の飲食店",
   description:
-    "Tìm quán ăn quanh Bách khoa theo ngân sách và thời gian của bạn.",
+    "HUST周辺の飲食店を予算と所要時間で検索。",
   icons: { icon: { url: "/images/foodmap-icon.webp", type: "image/webp", sizes: "96x96" } },
 };
 
@@ -22,11 +22,11 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="vi">
+    <html lang="ja">
       <body>
         {process.env.FOODMAP_DEMO === "true" && (
           <div className="demo-notice" role="status">
-            Demo cục bộ · Dữ liệu minh họa · Không gửi email hoặc gọi số mẫu
+            ローカルデモ · サンプルデータ
           </div>
         )}
         {children}

@@ -48,19 +48,19 @@ interface Props {
 }
 const labels = [
   {
-    text: "ĐẠI HỌC BÁCH KHOA HÀ NỘI",
+    text: "ハノイ工科大学",
     at: [105.8477, 21.0073],
     kind: "campus-label",
   },
   {
-    text: "Thư viện Tạ Quang Bửu",
+    text: "Tạ Quang Bửu図書館",
     at: [105.847, 21.0057],
     kind: "building-label",
   },
   { text: "D9", at: [105.849, 21.0055], kind: "building-label" },
   { text: "C1", at: [105.846, 21.008], kind: "building-label" },
-  { text: "Hồ Tiền", at: [105.8471, 21.0067], kind: "water-label" },
-  { text: "Công viên Thống Nhất", at: [105.8436, 21.0081], kind: "park-label" },
+  { text: "ティエン湖", at: [105.8471, 21.0067], kind: "water-label" },
+  { text: "統一公園", at: [105.8436, 21.0081], kind: "park-label" },
   { text: "Tạ Quang Bửu", at: [105.8446, 21.0032], kind: "street-label" },
   {
     text: "Trần Đại Nghĩa",
@@ -312,7 +312,7 @@ export default function DiscoveryMap({
     el.className = "origin-marker";
     el.setAttribute("role", "img");
     el.innerHTML = "<span></span>";
-    el.setAttribute("aria-label", "Điểm xuất phát: Vị trí hiện tại của bạn");
+    el.setAttribute("aria-label", "出発地：現在地");
     originMarker.current = new Marker({ element: el })
       .setLngLat(userCoordinate)
       .addTo(map.current);
@@ -344,7 +344,7 @@ export default function DiscoveryMap({
     map.current?.easeTo({ center: userCoordinate, zoom: 16, duration: 0 });
   }
   return (
-    <section className="map-region" data-map-theme={theme} aria-label="Bản đồ quán ăn quanh Bách khoa">
+    <section className="map-region" data-map-theme={theme} aria-label="HUST周辺の飲食店マップ">
       <div ref={container} className="map-canvas" />
       {pins.map((pin) =>
         createPortal(
@@ -375,7 +375,7 @@ export default function DiscoveryMap({
           ) : (
             <button
               className="food-cluster"
-              aria-label={`Phóng to nhóm ${pin.count} quán`}
+              aria-label={`${pin.count}件の店舗に拡大`}
               onClick={async () => {
                 const source = map.current?.getSource("foodmap-restaurants") as
                   GeoJSONSource | undefined;
@@ -393,8 +393,8 @@ export default function DiscoveryMap({
               <span className="cluster-photos">
                 <ForkKnife size={36} aria-hidden="true" />
               </span>
-              <strong>{pin.count} quán</strong>
-              <span>Phóng to để khám phá</span>
+              <strong>{pin.count}件</strong>
+              <span>拡大</span>
             </button>
           ),
           pin.element,
@@ -403,26 +403,25 @@ export default function DiscoveryMap({
       )}
       {status === "loading" ? (
         <div className="map-loading" role="status">
-          Đang tải bản đồ…
+          地図を読み込み中…
         </div>
       ) : null}
       {status === "error" ? (
         <div className="map-error" role="alert">
-          <strong>Không tải được bản đồ</strong>
-          <p>Bạn vẫn có thể tìm và chọn quán trong danh sách.</p>
+          <strong>地図を読み込めません</strong>
           <button onClick={() => location.reload()}>
             <ArrowClockwise />
-            Thử tải lại
+            再読み込み
           </button>
         </div>
       ) : null}
       <div className="map-topline">
         <span className="area-badge">
           <span className="area-dot" />
-          Khu vực Bách khoa, Hà Nội
+          ハノイ工科大学周辺
         </span>
         <span className="map-mode">
-          Bản đồ đi bộ
+          徒歩マップ
         </span>
       </div>
       {status === "ready" ? (
@@ -433,13 +432,13 @@ export default function DiscoveryMap({
           }}
         >
           <MagnifyingGlass size={16} aria-hidden="true" />
-          Tìm quán trong vùng này
+          このエリアで検索
         </button>
       ) : null}
       <div className="map-controls">
         <div className="zoom-group">
           <button
-            aria-label="Phóng to bản đồ"
+            aria-label="拡大"
             onClick={() => {
               map.current?.zoomIn({ duration: 0 });
             }}
@@ -447,7 +446,7 @@ export default function DiscoveryMap({
             <Plus />
           </button>
           <button
-            aria-label="Thu nhỏ bản đồ"
+            aria-label="縮小"
             onClick={() => {
               map.current?.zoomOut({ duration: 0 });
             }}
@@ -455,11 +454,11 @@ export default function DiscoveryMap({
             <Minus />
           </button>
         </div>
-        <button aria-label="Vị trí của bạn" title={locationMessage} onClick={locate}>
+        <button aria-label="現在地" title={locationMessage} onClick={locate}>
           <Crosshair />
         </button>
         <button
-          aria-label="Về khu vực Bách khoa"
+          aria-label="HUST周辺に戻る"
           onClick={() => {
             onResetBounds();
             map.current?.jumpTo({ center: [105.8482, 21.0052], zoom: 15.9 });
@@ -468,7 +467,7 @@ export default function DiscoveryMap({
           <ArrowClockwise />
         </button>
         <button
-          aria-label="Thông tin lớp bản đồ"
+          aria-label="地図情報"
           aria-expanded={layer}
           onClick={() => setLayer(!layer)}
         >
@@ -477,16 +476,16 @@ export default function DiscoveryMap({
       </div>
       {layer ? (
         <div className="layer-info">
-          <strong>Bản đồ khu vực HUST</strong>
+          <strong>HUST周辺マップ</strong>
           <p>
-            Mạng đường đi bộ quanh Bách Khoa. Thời gian di chuyển là ước tính.
+            徒歩ルート
           </p>
         </div>
       ) : null}
       <div className="map-legend">
-        <span><i className="plan-swatch" data-demand="high" /> Từ {BUSY_PLAN_THRESHOLD} người</span>
-        <span><i className="plan-swatch" data-demand="low" /> Dưới {BUSY_PLAN_THRESHOLD} người</span>
-        <span>Dự định đến</span>
+        <span><i className="plan-swatch" data-demand="high" /> {BUSY_PLAN_THRESHOLD}人以上</span>
+        <span><i className="plan-swatch" data-demand="low" /> {BUSY_PLAN_THRESHOLD}人未満</span>
+        <span>来店予定</span>
       </div>
     </section>
   );

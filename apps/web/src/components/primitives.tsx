@@ -1,3 +1,4 @@
+import { catalogLabel, restaurantDisplayName } from "@/lib/catalog-labels";
 import * as Dialog from "@radix-ui/react-dialog";
 import Image from "./food-image";
 import {
@@ -32,7 +33,7 @@ export function Modal({
         >
           <div className="modal-heading">
             <Dialog.Title>{title}</Dialog.Title>
-            <Dialog.Close className="icon-button" aria-label="Đóng">
+            <Dialog.Close className="icon-button" aria-label="閉じる">
               <X size={22} />
             </Dialog.Close>
           </div>
@@ -51,17 +52,17 @@ export function RestaurantFacts({ restaurant: r }: { restaurant: Restaurant }) {
   return (
     <div className="restaurant-facts">
       <strong className="price">
-        {r.priceKnown===false?'Chưa có giá':`${compactPrice(r.price)} - ${compactPrice(r.maxPrice)}`}
+        {r.priceKnown===false?'価格未登録':`${compactPrice(r.price)} - ${compactPrice(r.maxPrice)}`}
       </strong>
       <span>
         <Star size={14} weight="fill" className="star" />
         {r.reviews ? <>{Number(r.rating).toFixed(1)} <small>({r.reviews})</small></>
-          : r.sample?.rating ? <>{r.sample.rating.average.toFixed(1)} <small>({r.sample.rating.count} mẫu)</small></>
-          : <small>Chưa có đánh giá</small>}
+          : r.sample?.rating ? <>{r.sample.rating.average.toFixed(1)} <small>（口コミ例 {r.sample.rating.count}件）</small></>
+          : <small>口コミなし</small>}
       </span>
       <span>
         <PersonSimpleWalk size={16} />
-        {r.walk} phút
+        {r.walk}分
       </span>
     </div>
   );
@@ -100,12 +101,12 @@ export function RestaurantSidebarCard({
       <button
         className="card-main"
         onClick={onSelect}
-        aria-label={`Xem ${r.name}`}
+        aria-label={`詳細：${restaurantDisplayName(r.name)}`}
         aria-pressed={selected}
       >
         <Image
           src={r.image}
-          alt={`Ảnh quán ${r.name}`}
+          alt={`店舗写真：${restaurantDisplayName(r.name)}`}
           width={104}
           height={106}
           sizes="104px"
@@ -113,27 +114,27 @@ export function RestaurantSidebarCard({
           fetchPriority={loading === "eager" ? "high" : "auto"}
         />
         <div className="card-copy">
-          <span className="card-category">{r.category}</span>
-          <h2>{r.name}</h2>
+          <span className="card-category">{catalogLabel(r.category)}</span>
+          <h2>{restaurantDisplayName(r.name)}</h2>
           <RestaurantFacts restaurant={r} />
           <div className="card-status">
             <span className={r.hours?.length ? (r.open ? "open" : "closed-text") : undefined}>
               {r.hours?.length
-                ? (r.open ? "Đang mở · " : "Đã đóng · ") + r.hours.map(pair => pair.join("–")).join(", ")
+                ? (r.open ? "営業中 · " : "営業時間外 · ") + r.hours.map(pair => pair.join("–")).join(", ")
                 : r.sample?.hours?.length
-                  ? "Giờ mẫu · " + r.sample.hours.map(pair => pair.join("–")).join(", ")
-                  : "Chưa có giờ mở cửa"}
+                  ? "営業時間例 · " + r.sample.hours.map(pair => pair.join("–")).join(", ")
+                  : "営業時間未登録"}
             </span>
             <span className={r.crowd === "Đông" ? "busy" : ""}>
-              {r.crowd==='Vừa'?'Bình thường':r.crowd ? r.crowd : "Chưa rõ độ đông"}
-              {r.crowdAt&&' · '+new Date(r.crowdAt).toLocaleTimeString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',hour:'2-digit',minute:'2-digit'})}
+              {r.crowd ? catalogLabel(r.crowd) : "混雑状況不明"}
+              {r.crowdAt&&' · '+new Date(r.crowdAt).toLocaleTimeString('ja-JP',{timeZone:'Asia/Ho_Chi_Minh',hour:'2-digit',minute:'2-digit'})}
             </span>
           </div>
         </div>
       </button>
       <button
         className="save-button"
-        aria-label={`${saved ? "Bỏ lưu" : "Lưu"} ${r.name}`}
+        aria-label={`${saved ? "保存を解除" : "保存"} ${restaurantDisplayName(r.name)}`}
         aria-pressed={saved}
         onClick={onSave}
       >
@@ -144,13 +145,13 @@ export function RestaurantSidebarCard({
           <span className="recommendation-reason">{r.reason}</span>
           <span className="card-meal-time">
             <Clock size={12} />
-            ~{totalMinutes} phút · Đi về {totalMinutes-20-(r.wait||0)}′ · Ăn 15′ · Dự phòng 5′
-            {!r.wait?' · Chưa tính chờ':' · Chờ '+r.wait+'′'}
+            ~{totalMinutes}分 · 往復 {totalMinutes-20-(r.wait||0)}′分 · 食事15分 · 予備5分
+            {!r.wait?' · 待ち時間を除く':' · 待ち'+r.wait+'分'}
           </span>
         </span>
         <span>
           <Users size={14} />
-          {r.plans} dự định đến
+          {r.plans}人が来店予定
         </span>
       </div>
     </article>

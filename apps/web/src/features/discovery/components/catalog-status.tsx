@@ -14,7 +14,7 @@ export function CatalogStatus({ children }: { children: ReactNode }) {
 export function CatalogLoading() {
   return (
     <CatalogStatus>
-      <p role="status">Đang tìm những quán ngon quanh Bách khoa…</p>
+      <p role="status">店舗を読み込み中…</p>
     </CatalogStatus>
   );
 }

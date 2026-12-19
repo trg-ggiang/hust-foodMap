@@ -1,15 +1,15 @@
 import type { Restaurant } from "@hust-foodmap/contracts";
 export type { Restaurant } from "@hust-foodmap/contracts";
 export const origins = [
-  { name: "Cổng Parabol", coordinate: [105.8474, 21.0042] as [number, number] },
+  { name: "パラボラ門", coordinate: [105.8474, 21.0042] as [number, number] },
   {
-    name: "Thư viện Tạ Quang Bửu",
+    name: "Tạ Quang Bửu図書館",
     coordinate: [105.847, 21.0055] as [number, number],
   },
-  { name: "Tòa D9", coordinate: [105.849, 21.0055] as [number, number] },
+  { name: "D9棟", coordinate: [105.849, 21.0055] as [number, number] },
 ];
 export const money = (amount: number) =>
-  new Intl.NumberFormat("vi-VN", {
+  new Intl.NumberFormat("ja-JP", {
     style: "currency",
     currency: "VND",
     maximumFractionDigits: 0,

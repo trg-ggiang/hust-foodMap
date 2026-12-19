@@ -13,7 +13,7 @@ export async function createApp() {
       const allowed=(process.env.CORS_ORIGINS||'http://localhost:5173,http://localhost:3001,http://127.0.0.1:5173,http://127.0.0.1:3001').split(',');
       const sameHost=origin && (()=>{try{return new URL(origin).host===host;}catch{return false;}})();
       if(req.headers['sec-fetch-site']==='cross-site'||(origin&&!sameHost&&!allowed.includes(origin))||!req.headers['content-type']?.startsWith('application/json')) {
-        res.status(403).json({message:'Yêu cầu không hợp lệ. Hãy tải lại trang và thử lại.'});return;
+        res.status(403).json({message:'リクエストが無効です。'});return;
       }
     }
     next();

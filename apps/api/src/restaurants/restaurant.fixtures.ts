@@ -17,7 +17,7 @@ export const restaurants: Restaurant[] = [
     plans: 6,
     coordinate: [105.849, 21.0035],
     image: "/images/rice.jpg",
-    reason: "Vừa túi tiền, kịp tiết học tiếp theo",
+    reason: "手頃なランチ",
     amenities: ["Điều hòa", "Chỗ để xe", "Mang về"],
     menu: [
       { name: "Cơm gà sốt teriyaki", price: 35000 },
@@ -41,7 +41,7 @@ export const restaurants: Restaurant[] = [
     plans: 12,
     coordinate: [105.8508, 21.0049],
     image: "/images/noodles.jpg",
-    reason: "Được sinh viên đánh giá cao",
+    reason: "学生に人気",
     amenities: ["Chỗ để xe", "Mang về"],
     menu: [
       { name: "Bún chả truyền thống", price: 35000 },
@@ -64,7 +64,7 @@ export const restaurants: Restaurant[] = [
     plans: 3,
     coordinate: [105.8497, 21.0017],
     image: "/images/banhmi.jpg",
-    reason: "Ăn nhanh, tiết kiệm hơn",
+    reason: "手頃な軽食",
     amenities: ["Mang về"],
     menu: [
       { name: "Bánh mì trứng", price: 20000 },
@@ -87,7 +87,7 @@ export const restaurants: Restaurant[] = [
     plans: 9,
     coordinate: [105.8458, 21.0033],
     image: "/images/pho.jpg",
-    reason: "Nước dùng đậm vị, nhiều lựa chọn",
+    reason: "コクのあるスープ",
     amenities: ["Chỗ để xe"],
     menu: [
       { name: "Phở tái", price: 40000 },
@@ -111,7 +111,7 @@ export const restaurants: Restaurant[] = [
     plans: 2,
     coordinate: [105.8468, 21.0022],
     image: "/images/veggie.jpg",
-    reason: "Bữa trưa nhẹ nhàng trong ngân sách",
+    reason: "手頃な軽めのランチ",
     amenities: ["Mang về", "Điều hòa"],
     menu: [
       { name: "Cơm rau củ", price: 25000 },
@@ -134,7 +134,7 @@ export const restaurants: Restaurant[] = [
     plans: 0,
     coordinate: [105.8504, 21.007],
     image: "/images/coffee.jpg",
-    reason: "Không gian ngồi học cùng bạn bè",
+    reason: "勉強に使えるカフェ",
     amenities: ["Điều hòa", "Chỗ để xe"],
     menu: [
       { name: "Cà phê sữa", price: 25000 },

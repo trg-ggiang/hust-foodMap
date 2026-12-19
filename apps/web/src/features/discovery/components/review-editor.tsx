@@ -3,10 +3,10 @@ import type { AccountState } from "@hust-foodmap/contracts";
 import { encodePhoto } from "@/lib/encode-photo";
 
 const labels = {
-  rating: "Tổng thể",
-  taste: "Hương vị",
-  portion: "Khẩu phần",
-  value: "Giá cả",
+  rating: "総合",
+  taste: "味",
+  portion: "量",
+  value: "価格",
 };
 export function ReviewEditor({
   saved,
@@ -67,13 +67,13 @@ export function ReviewEditor({
         e.preventDefault();
         if (encoding || busy) return;
         if (Object.values(scores).includes(0)) {
-          setError("Chọn từ 1 đến 5 sao cho cả bốn mục.");
+          setError("全4項目を1〜5で評価してください。");
           return;
         }
         setError("");
         const body = String(new FormData(e.currentTarget).get("body")).trim();
         if (!(await submit({ ...scores, body, photo })))
-          setError("Chưa lưu được đánh giá. Hãy thử lại.");
+          setError("口コミを保存できません。");
       }}
     >
       {(Object.keys(labels) as (keyof typeof labels)[]).map((key) => (
@@ -88,7 +88,7 @@ export function ReviewEditor({
             <button
               key={n}
               type="button"
-              aria-label={labels[key] + " " + n + " sao"}
+              aria-label={labels[key] + " " + n + "点"}
               aria-pressed={scores[key] === n}
               data-lit={n <= scores[key]}
               onClick={() => setScores({ ...scores, [key]: n })}
@@ -99,18 +99,18 @@ export function ReviewEditor({
         </div>
       ))}
       <label>
-        Chia sẻ trải nghiệm
+        口コミ
         <textarea
           ref={comment}
           name="body"
           rows={3}
           defaultValue={saved?.body ?? ""}
           maxLength={2000}
-          placeholder="Món nào đáng thử?"
+          placeholder="おすすめの料理"
         />
       </label>
       <label>
-        Ảnh món ăn hoặc không gian
+        料理・店内の写真
         <input
           disabled={encoding || busy}
           type="file"
@@ -135,7 +135,7 @@ export function ReviewEditor({
         <>
           <img
             className="review-photo"
-            alt="Xem trước ảnh đánh giá"
+            alt="写真のプレビュー"
             src={preview}
           />
           <button
@@ -143,7 +143,7 @@ export function ReviewEditor({
             className="secondary-button"
             onClick={() => setPhoto(null)}
           >
-            Bỏ ảnh
+            写真を削除
           </button>
         </>
       )}
@@ -161,13 +161,13 @@ export function ReviewEditor({
         }}
       >
         {encoding
-          ? "Đang xử lý ảnh…"
+          ? "画像を処理中…"
           : saved
-            ? "Cập nhật đánh giá"
-            : "Đăng đánh giá"}
+            ? "口コミを更新"
+            : "口コミを投稿"}
       </button>
       {saved && (
-        <small>Lịch sử điểm của bạn · {saved.history.join(" → ")}</small>
+        <small>評価履歴 · {saved.history.join(" → ")}</small>
       )}
     </form>
   );

@@ -5,7 +5,7 @@ import { MapTrifold, Heart, CalendarBlank, GearSix, SignIn, GraduationCap } from
 export type DiscoveryView = "explore" | "saved" | "plans";
 
 export function Brand() {
-  return <a href="/" className="brand" aria-label="HUST FoodMap trang chủ">
+  return <a href="/" className="brand" aria-label="HUST FoodMap ホーム">
     <img src="/images/foodmap-logo.webp" alt="HUST FoodMap" width={840} height={161} />
   </a>;
 }
@@ -18,8 +18,8 @@ interface NavigationProps {
 }
 const destinations = [
   { view: "explore", label: "Khám phá", icon: MapTrifold },
-  { view: "saved", label: "Đã lưu", icon: Heart },
-  { view: "plans", label: "Kế hoạch", icon: CalendarBlank },
+  { view: "saved", label: "保存済み", icon: Heart },
+  { view: "plans", label: "予定", icon: CalendarBlank },
 ] as const;
 
 function NavigationItems({ view, savedCount, planCount, onNavigate }: NavigationProps) {
@@ -36,11 +36,11 @@ export function DiscoveryHeader({ signedIn, userName, onSettings, onAccount, ...
 }) {
   return <header className="app-header">
     <Brand />
-    <nav className="main-nav" aria-label="Điều hướng chính"><NavigationItems {...navigation} /></nav>
+    <nav className="main-nav" aria-label="メインメニュー"><NavigationItems {...navigation} /></nav>
     <div className="header-actions">
-      <span className="student-tag"><GraduationCap size={18} />Dành cho sinh viên HUST</span>
-      <button className="icon-button theme-button" aria-label="Cài đặt" title="Cài đặt" onClick={onSettings}><GearSix /></button>
-      <button className="account-button" onClick={onAccount}>{signedIn ? <span className="avatar">{userName?.slice(0,1).toUpperCase()}</span> : <SignIn size={18} />}<span>{signedIn ? userName?.split(' ').at(-1) : "Đăng nhập"}</span></button>
+      <span className="student-tag"><GraduationCap size={18} />HUST学生向け</span>
+      <button className="icon-button theme-button" aria-label="設定" title="設定" onClick={onSettings}><GearSix /></button>
+      <button className="account-button" onClick={onAccount}>{signedIn ? <span className="avatar">{userName?.slice(0,1).toUpperCase()}</span> : <SignIn size={18} />}<span>{signedIn ? userName?.split(' ').at(-1) : "ログイン"}</span></button>
     </div>
   </header>;
 }

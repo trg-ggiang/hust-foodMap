@@ -46,6 +46,7 @@ async (page) => {
               Date.now() - (i === 3 ? 121 * 60000 : 0),
             ).toISOString(),
             dataSource: "unverified",
+            sample: undefined,
             phone: i === 0 ? "+84 000 000 000" : null,
           })),
         },
@@ -81,7 +82,7 @@ async (page) => {
     await page.setViewportSize({ width: 320, height: 640 });
     await page.goto(root + "/dang-nhap");
     await page
-      .getByRole("button", { name: "Tạo tài khoản", exact: true })
+      .getByRole("button", { name: "アカウント登録", exact: true })
       .click();
     await page.locator("[name=name]").fill("Local test");
     await page.locator("[name=email]").fill(session.user.email);
@@ -93,11 +94,11 @@ async (page) => {
     await page.goto(root + "/?budget=40000&time=60");
     await page
       .locator(".card-status")
-      .filter({ hasText: "Đông" })
+      .filter({ hasText: "混雑" })
       .first()
       .click();
     await page.locator(".review-form").waitFor({ timeout: 5000 });
-    const call = page.getByRole("link", { name: "Gọi quán" });
+    const call = page.getByRole("link", { name: "電話する" });
     if ((await call.getAttribute("href")) !== "tel:+84000000000")
       throw Error("Wrong phone target");
     if ((await page.locator(".card-main").count()) !== 4)
@@ -140,17 +141,16 @@ async (page) => {
       .evaluate((el) => el.scrollWidth - el.clientWidth);
     if (overflow > 1) throw Error("Review dialog overflow");
     await page.locator(".alternatives button").click();
-    await page
-      .getByRole("dialog", { name: data[1].name })
-      .waitFor({ timeout: 5000 });
+    await page.waitForURL(url => url.searchParams.get("restaurant") === data[1].id);
+    await page.getByRole("dialog").waitFor({ timeout: 5000 });
     if (
       (await call.count()) ||
       !(await page.locator(".venue-contact").innerText()).includes(
-        "Chưa cập nhật",
+        "未登録",
       )
     )
       throw Error("Missing phone fallback");
-    await page.getByRole("button", { name: "Đóng", exact: true }).click();
+    await page.getByRole("button", { name: "閉じる", exact: true }).click();
     const params = new URL(page.url()).searchParams;
     if (params.get("budget") !== "40000" || params.get("time") !== "60")
       throw Error("Lost filters after switching restaurants");

@@ -37,7 +37,7 @@ async (page) => {
     .browser()
     .newPage({ viewport: { width: 375, height: 720 } });
   try {
-    for (const level of ["Đông", "Bình thường"]) {
+    for (const level of ["混雑", "普通"]) {
       await change(level);
       await student.goto(origin + "/?budget=40000&time=60");
       await student
@@ -50,15 +50,15 @@ async (page) => {
       const photo = dialog.locator(".public-reviews img").first();
       await photo.scrollIntoViewIfNeeded();
       await photo.evaluate((el) => el.decode());
-      if (level === "Đông") {
-        await dialog.getByText(/Chưa có quán đang mở phù hợp/).waitFor();
+      if (level === "混雑") {
+        await dialog.getByText(/条件に合う候補はありません/).waitFor();
       } else {
         await dialog
           .locator(".alternatives button")
           .filter({ hasText: noodle.name })
           .click();
-        await dialog.getByText(/Độ đông: Bình thường/).waitFor();
-        await dialog.getByText(/Quản lý quán · Cập nhật lúc/).waitFor();
+        await dialog.getByText(/混雑：普通/).waitFor();
+        await dialog.getByText(/店舗 · 更新：/).waitFor();
       }
     }
     return {

@@ -45,10 +45,10 @@ export function CatalogClient({
   return (
     <CatalogStatus>
       <div role="alert">
-        <h1>Chưa tải được danh sách quán</h1>
-        <p>Hãy kiểm tra kết nối rồi thử lại.</p>
+        <h1>店舗一覧を読み込めません</h1>
+        <p>接続を確認してください。</p>
         <button className="primary-button" onClick={retry}>
-          Thử lại
+          再試行
         </button>
       </div>
     </CatalogStatus>

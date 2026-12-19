@@ -49,7 +49,7 @@ export class CatalogRepository implements OnModuleDestroy {
         }
         return { ...snapshot, data: id === undefined ? snapshot.data : snapshot.data.filter(row => row.id === id) };
       } catch {
-        throw new ServiceUnavailableException("Local restaurant catalog is temporarily unavailable");
+        throw new ServiceUnavailableException("店舗データを読み込めません。");
       }
     }
     if (!this.pool) throw new ServiceUnavailableException("Database catalog is not configured");
@@ -69,7 +69,7 @@ export class CatalogRepository implements OnModuleDestroy {
       return { data: rows.map(row => row.payload), source, updatedAt: latest ? new Date(latest).toISOString() : null };
     } catch {
       // Never leak the connection string, host, SQL, database error or credentials.
-      throw new ServiceUnavailableException("Restaurant database is temporarily unavailable");
+      throw new ServiceUnavailableException("店舗データを取得できません。");
     }
   }
 
@@ -77,6 +77,6 @@ export class CatalogRepository implements OnModuleDestroy {
   async reviews(id:string) {
     if(!this.pool)return [];
     try {return (await this.pool.query('SELECT id,author,rating,body,taste,portion,value_score AS "value",verified,photo IS NOT NULL AS "hasPhoto",created_at AS "createdAt" FROM foodmap.public_reviews WHERE public_id=$1 ORDER BY created_at DESC LIMIT 30',[id])).rows;}
-    catch {throw new ServiceUnavailableException('Chưa tải được đánh giá. Hãy thử lại.');}
+    catch {throw new ServiceUnavailableException('口コミを読み込めません。');}
   }
 }

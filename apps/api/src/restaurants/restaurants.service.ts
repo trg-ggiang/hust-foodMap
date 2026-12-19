@@ -21,6 +21,13 @@ const normalize = (value: string) =>
     .replace(/[\u0300-\u036f]/g, "")
     .replace(/đ/gi, "d")
     .toLowerCase();
+// These imported descriptions identify a lane or landmark, not a storefront.
+const vagueAddresses = new Map([
+  ["chao-bach-khoa-le-thanh-nghi", "doi dien ngo 17 le thanh nghi"],
+  ["chao-suon-bach-khoa-ta-quang-buu", "ngo 17 ta quang buu"],
+]);
+const hasPublishableAddress = (row: Restaurant) =>
+  vagueAddresses.get(row.id) !== normalize(row.address.trim());
 @Injectable()
 export class RestaurantsService {
   constructor(private readonly catalog: CatalogRepository) {}
@@ -38,6 +45,7 @@ export class RestaurantsService {
       updatedAt: envelope.updatedAt,
       data: envelope.data.filter(
         (r) =>
+          hasPublishableAddress(r) &&
           (!q ||
             normalize(
               `${r.name} ${r.category} ${r.categories?.join(" ") ?? ""} ${r.address} ${r.reason} ${r.menu.map((m) => m.name).join(" ")}`,
@@ -52,8 +60,8 @@ export class RestaurantsService {
     const envelope = process.env.CATALOG_SOURCE === 'sample'
       ? sampleCatalog
       : await this.catalog.load(id);
-    const restaurant = envelope.data.find((r) => r.id === id);
-    if (!restaurant) throw new NotFoundException("Restaurant not found");
+    const restaurant = envelope.data.find((r) => r.id === id && hasPublishableAddress(r));
+    if (!restaurant) throw new NotFoundException("店舗が見つかりません。");
     return { data: publicRestaurant(restaurant), source: envelope.source, updatedAt: envelope.updatedAt };
   }
 }

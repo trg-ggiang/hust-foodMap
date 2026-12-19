@@ -5,7 +5,7 @@ export type WalkingRoute = { coordinates: Point[]; metres: number };
 let network: Promise<Network> | undefined;
 export function loadNetwork() {
   return network ??= fetch("/hust-walking-network.json").then(response => {
-    if (!response.ok) throw Error("Không tải được mạng đường đi bộ.");
+    if (!response.ok) throw Error("道路データを読み込めません。");
     return response.json() as Promise<Network>;
   }).catch(error => {
     network = undefined;
@@ -29,7 +29,7 @@ export function findWalkingRoute({ coords, edges }: Network, origin: Point, dest
   };
   const start = nearest(origin);
   const end = nearest(destination);
-  if (start < 0 || end < 0) throw Error("Điểm đi hoặc điểm đến nằm ngoài mạng đường quanh HUST.");
+  if (start < 0 || end < 0) throw Error("出発地または目的地が対象エリア外です。");
   const neighbours: number[][] = coords.map(() => []);
   for (const [a, b] of edges) {
     neighbours[a].push(b);
@@ -61,7 +61,7 @@ export function findWalkingRoute({ coords, edges }: Network, origin: Point, dest
       candidates.add(next);
     }
   }
-  throw Error("Không tìm được tuyến đi bộ nối hai điểm trên bản đồ.");
+  throw Error("徒歩ルートが見つかりません。");
 }
 
 export async function previewWalkingRoute(origin: Point, destination: Point) {

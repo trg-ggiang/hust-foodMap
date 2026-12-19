@@ -65,7 +65,7 @@ class RegisterDto extends LoginDto {
   @IsEmail()
   @MaxLength(254)
   @Matches(/@sis\.hust\.edu\.vn$/i, {
-    message: "Đăng ký bằng email có đuôi @sis.hust.edu.vn.",
+    message: "@sis.hust.edu.vn のメールを入力してください。",
   })
   declare email: string;
 
@@ -121,32 +121,32 @@ export class AccountService implements OnModuleDestroy {
     onError?: (code: string | undefined) => void,
   ) {
     if (!this.pool)
-      throw new ServiceUnavailableException("Chưa cấu hình cơ sở dữ liệu.");
+      throw new ServiceUnavailableException("データベースが未設定です。");
     try {
       return (await this.pool.query(sql, params)).rows;
     } catch (e) {
       const code = (e as { code?: string }).code;
       onError?.(code);
       if (code === "42501")
-        throw new ForbiddenException("Cần quyền quản lý quán.");
+        throw new ForbiddenException("店舗の管理権限が必要です。");
       if (code === "28000")
         throw new UnauthorizedException(
-          "Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại.",
+          "再ログインしてください。",
         );
       if (code === "23505")
         throw new BadRequestException(
-          "Email đã được sử dụng hoặc bạn còn kế hoạch đang hoạt động.",
+          "メールが登録済みか、有効な予定があります。",
         );
       if (code === "23514")
         throw new BadRequestException(
-          "Dữ liệu chưa hợp lệ. Giờ đến cần trong hôm nay và trong giờ mở cửa.",
+          "本日の営業時間内を指定してください。",
         );
       if (code === "P0002")
         throw new BadRequestException(
-          "Quán không còn khả dụng. Hãy tải lại danh sách.",
+          "店舗は掲載されていません。",
         );
       throw new ServiceUnavailableException(
-        "Chưa kết nối được cơ sở dữ liệu. Hãy thử lại.",
+        "データベースに接続できません。",
       );
     }
   }
@@ -163,7 +163,7 @@ export class AccountService implements OnModuleDestroy {
     this.attempts.set(key, entry);
     if (entry.count > 30)
       throw new HttpException(
-        "Thử quá nhiều lần. Vui lòng quay lại sau 15 phút.",
+        "試行回数の上限に達しました。15分後に再試行してください。",
         429,
       );
   }
@@ -183,20 +183,20 @@ export class AccountService implements OnModuleDestroy {
     const a = Buffer.from(candidate);
     const b = Buffer.from(stored || "");
     if (!row || row.locked || a.length !== b.length || !timingSafeEqual(a, b))
-      throw new UnauthorizedException("Email hoặc mật khẩu chưa đúng.");
+      throw new UnauthorizedException("メールアドレスかパスワードが違います。");
     return this.createSession(row.id, res);
   }
   async register(input: RegisterDto, req: Request, res: Response) {
     this.limit(req);
     const name = input.name.trim();
     if (name.length < 2)
-      throw new BadRequestException("Tên cần ít nhất 2 ký tự.");
+      throw new BadRequestException("氏名は2文字以上です。");
     const email = input.email.toLowerCase();
     const user = process.env.GMAIL_USER;
     const pass = process.env.GMAIL_APP_PASSWORD?.replace(/\s/g, "");
     if (!user || !pass)
       throw new ServiceUnavailableException(
-        "Chưa cấu hình gửi mã Gmail. Bạn vẫn có thể khám phá quán.",
+        "メール送信が未設定です。",
       );
     const challenge = randomUUID();
     const code = String(randomInt(100000, 1000000));
@@ -211,7 +211,7 @@ export class AccountService implements OnModuleDestroy {
       ],
     );
     if (!row.ok)
-      throw new HttpException("Vui lòng chờ 60 giây trước khi gửi lại.", 429);
+      throw new HttpException("60秒後に再送できます。", 429);
     const mail = nodemailer.createTransport({
       service: "gmail",
       auth: { user, pass },
@@ -223,15 +223,15 @@ export class AccountService implements OnModuleDestroy {
       await mail.sendMail({
         from: { name: "HUST FoodMap", address: user },
         to: email,
-        subject: "Xác minh email HUST FoodMap",
+        subject: "メール認証 HUST FoodMap",
         text:
-          "Mã xác minh của bạn là " +
+          "認証コード：" +
           code +
-          ". Mã có hiệu lực 10 phút. Không chia sẻ mã với bất kỳ ai. Nếu bạn không đăng ký, hãy bỏ qua email này.",
+          "（有効期限10分）",
       });
     } catch {
       throw new ServiceUnavailableException(
-        "Gửi email thất bại. Vui lòng thử lại sau 60 giây.",
+        "メールを送信できません。60秒後に再試行してください。",
       );
     }
     return { challenge };
@@ -239,7 +239,7 @@ export class AccountService implements OnModuleDestroy {
   private otpHash(challenge: string, code: string) {
     const secret = process.env.GMAIL_APP_PASSWORD?.replace(/\s/g, "");
     if (!secret)
-      throw new ServiceUnavailableException("Chưa cấu hình gửi mã Gmail.");
+      throw new ServiceUnavailableException("メール送信が未設定です。");
     return createHmac("sha256", secret)
       .update(challenge + ":" + code)
       .digest("hex");
@@ -252,7 +252,7 @@ export class AccountService implements OnModuleDestroy {
     ]);
     if (!row.id)
       throw new BadRequestException(
-        "Mã không đúng hoặc đã hết hạn. Sau 5 lần sai, hãy gửi lại mã.",
+        "コードが無効です。5回失敗した場合は再送してください。",
       );
     return this.createSession(row.id, res);
   }
@@ -289,7 +289,7 @@ export class AccountService implements OnModuleDestroy {
   ) {
     const hash = this.sessionHash(req);
     if (!hash)
-      throw new UnauthorizedException("Bạn cần đăng nhập để quản lý quán.");
+      throw new UnauthorizedException("ログインが必要です。");
     const [row] = await this.query(
       "SELECT foodmap.admin_catalog($1,$2::jsonb) AS data",
       [hash, input === null ? null : JSON.stringify(input)],
@@ -300,7 +300,7 @@ export class AccountService implements OnModuleDestroy {
   async action(token: string, action: string, input: unknown = {}) {
     if (!token)
       throw new UnauthorizedException(
-        "Bạn cần đăng nhập để sử dụng chức năng này.",
+        "ログインが必要です。",
       );
     const [row] = await this.query(
       "SELECT foodmap.app_action($1,$2,$3::jsonb) state",
@@ -310,7 +310,7 @@ export class AccountService implements OnModuleDestroy {
   }
   async crowd(token: string, id: string, level: string) {
     if (!token)
-      throw new UnauthorizedException("Bạn cần đăng nhập để báo độ đông.");
+      throw new UnauthorizedException("ログインが必要です。");
     const [row] = await this.query("SELECT foodmap.app_crowd($1,$2,$3) state", [
       digest(token),
       id,
@@ -413,7 +413,7 @@ class MeController {
         if (bytes.length > 80000) throw Error();
         body.photo = bytes.toString("base64");
       } catch {
-        throw new BadRequestException("Ảnh không hợp lệ hoặc quá lớn.");
+        throw new BadRequestException("画像の形式またはサイズが無効です。");
       }
     }
     return this.accounts.action(this.accounts.token(req), "review", {

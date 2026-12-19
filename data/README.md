@@ -1,5 +1,7 @@
 # Dữ liệu HUST FoodMap
 
+Địa chỉ quán được lưu trực tiếp trong `real-restaurants.json` và trong danh mục PostgreSQL. Khi sửa quán đang phục vụ, cập nhật địa chỉ và tọa độ qua trang quản trị. Các URL Foody còn trong dữ liệu cũ phục vụ việc truy xuất nguồn tư liệu. API dùng địa chỉ đã lưu để hiển thị danh mục.
+
 - `catalog.json`: snapshot catalog công khai đọc từ Supabase bằng login giới hạn quyền; giữ `source: sample`, không tạo review/plan giả.
 - `source-records.json`: 4 bản ghi nguồn từ seed; chưa tự ánh xạ sang quán đã xác minh.
 - `manifest.json`: số lượng, thời điểm xuất và checksum 5 migration.

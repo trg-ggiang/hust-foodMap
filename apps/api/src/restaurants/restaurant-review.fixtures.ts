@@ -1,11 +1,11 @@
 import type { Restaurant, SampleRestaurantReview } from "@hust-foodmap/contracts";
 
 const examples = [
-  { rating: 4, body: "Món nêm vừa miệng. Phần ăn hợp cho một bữa trưa nhanh." },
-  { rating: 5, body: "Phần ăn khá đầy đặn, mình thấy hợp với ngân sách sinh viên." },
-  { rating: 3, body: "Khẩu vị ổn. Nếu đi giờ trưa mình sẽ chừa thêm thời gian chờ." },
-  { rating: 4, body: "Món lên còn nóng. Mình thích phần ăn hơn phần đồ uống." },
-  { rating: 4, body: "Khẩu phần vừa đủ. Có thể thử gọi món khác vào lần sau." },
+  { rating: 4, body: "味付けがちょうどよく、手早い昼食にぴったりです。" },
+  { rating: 5, body: "量が多く、学生にも手頃です。" },
+  { rating: 3, body: "味は良好。昼は待ち時間に余裕を。" },
+  { rating: 4, body: "料理は熱々。飲み物より料理が好みでした。" },
+  { rating: 4, body: "量は十分。次は別の料理も試したいです。" },
 ];
 
 function sampleSeed(id: string) {

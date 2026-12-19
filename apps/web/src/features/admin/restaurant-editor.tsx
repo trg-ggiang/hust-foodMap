@@ -39,12 +39,12 @@ export function RestaurantEditor({ source, restaurant, onChange, onSave }: {
       if (!field.reportValidity()) return;
     }
     if (!/^https:\/\//i.test(input.sourceUrl)) {
-      setError('Liên kết nguồn phải bắt đầu bằng https://.');
+      setError('URLは https:// で始めてください。');
       (form.elements.namedItem('sourceUrl') as HTMLInputElement).focus();
       return;
     }
     if (restaurant?.status === 'active' && status === 'inactive'
-      && !window.confirm('Ẩn quán và hủy các kế hoạch ghé quán còn hiệu lực?')) return;
+      && !window.confirm('店舗を非公開にし、有効な来店予定を取り消しますか？')) return;
 
     setBusy(true);
     try {
@@ -62,110 +62,108 @@ export function RestaurantEditor({ source, restaurant, onChange, onSave }: {
       await accountRequest('admin/restaurants', 'POST', input);
       form.reset();
       setHours([]);
-      await onSave(status === 'draft' ? 'Đã lưu tên, địa chỉ và liên kết vào nguồn chờ bổ sung.'
-        : status === 'inactive' ? 'Đã lưu thông tin và ẩn quán khỏi bản đồ.' : 'Đã lưu quán lên bản đồ.');
+      await onSave(status === 'draft' ? '下書きを保存しました。'
+        : status === 'inactive' ? '店舗を非公開にしました。' : '店舗を公開しました。');
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : 'Chưa lưu được quán. Hãy thử lại.');
+      setError(failure instanceof Error ? failure.message : '店舗を保存できません。');
     } finally { setBusy(false); }
   }
 
   return <form className="admin-fields" autoComplete="off" onSubmit={submit} onChange={onChange}>
     <fieldset disabled={busy}>
-      <legend>Thông tin và nguồn</legend>
-      <label>Tên quán <span>(bắt buộc)</span>
+      <legend>基本情報</legend>
+      <label>店舗名 <span>（必須）</span>
         <input name="name" defaultValue={source?.name} minLength={2} maxLength={160} required />
       </label>
-      <label>Địa chỉ <span>(bắt buộc)</span>
+      <label>住所 <span>（必須）</span>
         <input name="address" defaultValue={source?.address} minLength={3} maxLength={300} required />
       </label>
-      <label>Số điện thoại
-        <input type="tel" name="phone" defaultValue={source?.phone??''} maxLength={22} placeholder="Chưa cập nhật"/>
+      <label>電話番号
+        <input type="tel" name="phone" defaultValue={source?.phone??''} maxLength={22} placeholder="未登録"/>
       </label>
-      <label>Liên kết nguồn <span>(bắt buộc)</span>
+      <label>出典URL <span>（必須）</span>
         <input name="sourceUrl" type="url" defaultValue={source?.sourceUrl} maxLength={2048}
           required spellCheck={false} aria-describedby="admin-source-help" />
       </label>
-      <small id="admin-source-help">Dùng liên kết tới bài viết, trang của quán hoặc danh sách giao đồ ăn.</small>
     </fieldset>
 
     <fieldset disabled={busy}>
-      <legend>Vị trí và ảnh</legend>
-      <p>Trên Google Maps, bấm chuột phải vào vị trí quán để lấy vĩ độ và kinh độ.</p>
+      <legend>位置・写真</legend>
       <div className="admin-grid">
-        <label>Vĩ độ
+        <label>緯度
           <input name="latitude" type="number" inputMode="decimal" min="-90" max="90" step="any"
             defaultValue={restaurant?.latitude} required />
         </label>
-        <label>Kinh độ
+        <label>経度
           <input name="longitude" type="number" inputMode="decimal" min="-180" max="180" step="any"
             defaultValue={restaurant?.longitude} required />
         </label>
       </div>
-      {restaurant?.image && <img className="admin-photo" src={restaurant.image} alt={`Ảnh hiện tại của ${restaurant.name}`}
+      {restaurant?.image && <img className="admin-photo" src={restaurant.image} alt={`登録済みの写真：${restaurant.name}`}
         width={144} height={96} loading="lazy" />}
-      <label>{restaurant ? 'Ảnh thay thế' : 'Tải ảnh quán lên'}
+      <label>{restaurant ? '写真を変更' : '店舗写真を登録'}
         <input name="photo" type="file" accept="image/jpeg,image/png,image/webp" required={!restaurant}
           aria-describedby="admin-photo-help" />
       </label>
-      <small id="admin-photo-help">JPG, PNG hoặc WebP dưới 12 MB. Chọn ảnh bạn có quyền sử dụng.</small>
+      <small id="admin-photo-help">JPG・PNG・WebP（12 MB未満）</small>
     </fieldset>
 
     <fieldset disabled={busy}>
-      <legend>Thông tin ăn uống</legend>
+      <legend>店舗情報</legend>
       <label>Nhóm món
         <input name="categories" defaultValue={restaurant?.categories.join(', ')} maxLength={485}
-          placeholder="Cơm, Món Hàn…" required />
+          placeholder="ご飯もの、韓国料理など" required />
       </label>
-      <small>Ngăn cách các nhóm bằng dấu phẩy, tối đa 6 nhóm.</small>
+      <small>カンマ区切り（最大6件）</small>
       <div className="admin-grid">
-        <label>Giá thấp nhất (đồng)
+        <label>最低価格（VND）
           <input name="priceMin" type="number" inputMode="numeric" min="0" max="100000000" defaultValue={restaurant?.priceMin ?? ''} />
         </label>
-        <label>Giá cao nhất (đồng)
+        <label>最高価格（VND）
           <input name="priceMax" type="number" inputMode="numeric" min="0" max="100000000" defaultValue={restaurant?.priceMax ?? ''} />
         </label>
       </div>
-      <small>Để trống cả hai ô nếu chưa rõ khoảng giá.</small>
-      <label>Thời gian ghé dự kiến (phút)
+      <small>価格不明の場合は両方空欄</small>
+      <label>滞在時間の目安（分）
         <input name="duration" type="number" inputMode="numeric" min="1" max="720" defaultValue={restaurant?.duration ?? 45} required />
       </label>
-      <label>Mô tả ngắn<textarea name="description" rows={3} maxLength={1000} defaultValue={restaurant?.description ?? ''} /></label>
+      <label>紹介文<textarea name="description" rows={3} maxLength={1000} defaultValue={restaurant?.description ?? ''} /></label>
     </fieldset>
 
     <fieldset disabled={busy}>
-      <legend>Giờ mở cửa</legend>
-      {hours.length === 0 && <p>Thêm khung giờ nếu đã biết. Có thể thêm nhiều ca trong ngày.</p>}
+      <legend>営業時間</legend>
+      {hours.length === 0 && <p></p>}
       {hours.map(({ id, open, close }, index) => <div className="admin-hours" key={id}>
-        <label>Giờ mở ca {index + 1}<input type="time" name={`open-${id}`} value={open} required
+        <label>開店時刻 {index + 1}<input type="time" name={`open-${id}`} value={open} required
           onChange={event => setHours(hours.map(hour => hour.id === id ? { ...hour, open: event.target.value } : hour))} /></label>
-        <label>Giờ đóng ca {index + 1}<input type="time" name={`close-${id}`} value={close} required
+        <label>閉店時刻 {index + 1}<input type="time" name={`close-${id}`} value={close} required
           onChange={event => setHours(hours.map(hour => hour.id === id ? { ...hour, close: event.target.value } : hour))} /></label>
         <button type="button" onClick={() => { setHours(hours.filter(hour => hour.id !== id)); onChange(); }}
-          aria-label={`Bỏ ca ${index + 1}`}>Bỏ ca</button>
+          aria-label={`時間帯を削除 ${index + 1}`}>時間帯を削除</button>
       </div>)}
       <button type="button" disabled={hours.length >= 8} onClick={() => {
         setHours([...hours, { id: nextHour, open: '', close: '' }]);
         setNextHour(nextHour + 1);
         onChange();
-      }}>Thêm khung giờ</button>
+      }}>時間帯を追加</button>
     </fieldset>
 
     <fieldset disabled={busy}>
-      <legend>Hiển thị</legend>
-      <label>Trạng thái trên bản đồ
+      <legend>公開設定</legend>
+      <label>公開設定
         <select name="visibility" defaultValue={restaurant?.status ?? 'active'}>
-          <option value="active">Hiển thị quán</option>
-          <option value="inactive">Ẩn quán</option>
+          <option value="active">公開</option>
+          <option value="inactive">非公開</option>
         </select>
       </label>
-      <small>Khi ẩn một quán đang hiển thị, hệ thống sẽ hủy các kế hoạch ghé quán còn hiệu lực.</small>
+      <small>非公開にすると来店予定を取り消します。</small>
     </fieldset>
 
     {error && <p className="admin-error" role="alert">{error}</p>}
     <div className="admin-actions">
-      <button className="admin-primary" type="submit" disabled={busy}>{busy ? 'Đang lưu…' : 'Lưu quán'}</button>
-      {!restaurant && <button type="submit" value="draft" formNoValidate disabled={busy}>Chỉ lưu nguồn</button>}
+      <button className="admin-primary" type="submit" disabled={busy}>{busy ? '保存中…' : '店舗を保存'}</button>
+      {!restaurant && <button type="submit" value="draft" formNoValidate disabled={busy}>下書きを保存</button>}
     </div>
-    {!restaurant && <small>“Chỉ lưu nguồn” giữ tên, địa chỉ và liên kết để bạn hoàn thiện sau.</small>}
+    {!restaurant && <small></small>}
   </form>;
 }
