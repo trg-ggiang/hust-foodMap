@@ -1,5 +1,5 @@
 "use client";
-import { useLanguage, LanguagePicker, type Translate } from "@/lib/language";
+import { useLanguage, LanguagePicker } from "@/lib/language";
 
 import dynamic from "next/dynamic";
 import {
@@ -61,7 +61,7 @@ import { DiscoveryHeader, type DiscoveryView as View } from "./discovery-navigat
 import { useUserLocation } from "../hooks/use-user-location";
 import { useDiscoveryQuery } from "../hooks/use-discovery-query";
 import { ReviewEditor } from './review-editor';
-import type { PublicReview, SampleRestaurantReview } from '@hust-foodmap/contracts';
+import type { PublicReview } from '@hust-foodmap/contracts';
 import { defaultFilters as defaults, type Filters, getWalkingMinutes, getMealMinutes, selectDiscoveryRestaurants, getActiveFilterCount } from "../model/discovery-query";
 const categories = [
   { name: "Tất cả", icon: ForkKnife },
@@ -71,26 +71,10 @@ const categories = [
   { name: "Ăn chay", icon: Leaf },
   { name: "Đồ uống", icon: Coffee },
 ];
-// The rehearsal script prefixes a dish name to a fixture review. Leave user text intact.
-function rehearsalReview(body: string, t: Translate) {
-  const separator = " · ";
-  const index = body.lastIndexOf(separator);
-  if (index < 0) return t(body);
-  const start = index + separator.length;
-  return body.slice(0, start) + t(body.slice(start));
-}
-
-function ReviewCard({ item, rehearsal }: {
-  item: PublicReview | SampleRestaurantReview;
-  rehearsal: boolean;
-}) {
+function ReviewCard({ item }: { item: PublicReview }) {
   const { t, locale } = useLanguage();
-  const fixture = "image" in item;
-  const author = item.author ?? t("口コミ例");
-  const image = fixture ? item.image
-    : "/api/review-photos/" + item.id + "?v=" + encodeURIComponent(item.createdAt);
-  const body = fixture ? [item.dish, t(item.body)].filter(Boolean).join(" · ")
-    : rehearsal ? rehearsalReview(item.body, t) : item.body;
+  const author = item.author;
+  const image = "/api/review-photos/" + item.id + "?v=" + encodeURIComponent(item.createdAt);
 
   return (
     <article>
@@ -98,19 +82,18 @@ function ReviewCard({ item, rehearsal }: {
         <strong>{author}</strong>
         <span><Star size={14} weight="fill" />{Number(item.rating).toFixed(1)}</span>
       </div>
-      {!fixture && !rehearsal && item.verified && (
+      {item.verified && (
         <small className="verified-review">{t("✓ HUSTメール認証済み")}</small>
       )}
       {item.taste && (
         <p>{t("味")} {item.taste}{t("/5 · 量")} {item.portion}{t("/5 · 価格")} {item.value}/5</p>
       )}
-      {body && <p>{body}</p>}
-      {item.hasPhoto !== false && image && (
+      {item.body && <p>{item.body}</p>}
+      {item.hasPhoto && (
         <img loading="lazy" decoding="async" className="review-photo" alt={t("口コミ写真：") + author} src={image} />
       )}
       <small>
         {item.createdAt && new Date(item.createdAt).toLocaleDateString(locale, { timeZone: "Asia/Ho_Chi_Minh" })}
-        {(fixture || rehearsal) && item.author && <> · {t("口コミ例")}</>}
       </small>
     </article>
   );
@@ -150,8 +133,7 @@ export function FoodMap({ restaurants: initialRestaurants }: { restaurants: Rest
   const listScroll = useRef(0);
   const saved=account.saved, plan=account.plan, reviews=account.reviews, signedIn=Boolean(account.user);
   const setPlan=(next:AccountState['plan'])=>setAccount(previous=>({...previous,plan:next}));
-  const classMode = restaurants.some(row => row.sample?.itss);
-  const location = useUserLocation(classMode || initialRestaurants[0]?.dataSource === "rehearsal");
+  const location = useUserLocation();
   const [mapReady, setMapReady] = useState(false);
   const { query, setQuery, category, setCategory, view, setView, sort, setSort,
     filters, setFilters, origin, returnOrigin, setReturnOrigin,
@@ -167,13 +149,12 @@ export function FoodMap({ restaurants: initialRestaurants }: { restaurants: Rest
     [toast, setToast] = useState("");
   const [walkingRoute, setWalkingRoute] = useState<WalkingRoute | null>(null);
   const [routing, setRouting] = useState(false);
-  const [sampleReviews, setSampleReviews] = useState<SampleRestaurantReview[]>([]);
   const [publicReviews,setPublicReviews]=useState<PublicReview[]|null>(null);
   const [reviewError,setReviewError]=useState('');
   useEffect(()=>{
     if(!selected||!detailOpen)return;
-    let active=true;setPublicReviews(null);setSampleReviews([]);setReviewError('');
-    accountRequest<{data:NonNullable<typeof publicReviews>;samples?:typeof sampleReviews}>('restaurants/'+encodeURIComponent(selected)+'/reviews').then(result=>{if(active){setPublicReviews(result.data);setSampleReviews(result.samples ?? []);}}).catch(()=>{if(active){setPublicReviews([]);setReviewError(t("口コミを読み込めません。"));}});
+    let active=true;setPublicReviews(null);setReviewError('');
+    accountRequest<{data:NonNullable<typeof publicReviews>}>('restaurants/'+encodeURIComponent(selected)+'/reviews').then(result=>{if(active){setPublicReviews(result.data);}}).catch(()=>{if(active){setPublicReviews([]);setReviewError(t("口コミを読み込めません。"));}});
     return()=>{active=false;};
   },[selected,detailOpen,account.reviews]);
   async function showWalkingRoute(destination: Restaurant) {
@@ -298,7 +279,7 @@ export function FoodMap({ restaurants: initialRestaurants }: { restaurants: Rest
     return () => clearTimeout(timer);
   }, [plan, notify, t]);
   const current = restaurants.find((r) => r.id === selected) ?? null;
-  const contact = current?.phone || (current?.sample?.itss ? current.sample.phone : undefined);
+  const contact = current?.phone;
   const phone = contact?.replace(/[ .()-]/g, "");
   const canCall = phone && /^\+?\d{8,15}$/.test(phone);
   const alternatives=current&&(current.crowd==='Đông'||current.open===false)
@@ -431,6 +412,18 @@ export function FoodMap({ restaurants: initialRestaurants }: { restaurants: Rest
                   ) : null}
                 </div>
                 <div className="quick-filters">
+                  <button
+                    className="chip filter-trigger"
+                    aria-label={t("絞り込みを開く")}
+                    onClick={() => {
+                      setDraft(filters);
+                      setDraftReturnOrigin(returnOrigin);
+                      setFilterOpen(true);
+                    }}
+                  >
+                    <SlidersHorizontal size={17} />
+                    <span className="desktop-filter-label">{activeCount > 0 ? activeCount : t("絞り込み")}</span><span className="mobile-filter-label">{t("絞り込み")}{activeCount>0?` (${activeCount})`:''}</span>
+                  </button>
                   <button className={filters.budget < defaults.budget ? "chip budget-filter selected" : "chip budget-filter"}
                     aria-label={t("予算を選択")} onClick={() => { setDraft(filters); setDraftReturnOrigin(returnOrigin); setFilterOpen(true); }}>
                     <Wallet size={16} />≤ {filters.budget / 1000}k
@@ -449,18 +442,6 @@ export function FoodMap({ restaurants: initialRestaurants }: { restaurants: Rest
                     {filters.walk ? t("≤ {0}分", filters.walk) : t("徒歩")}
                   </button>
                   <button
-                    className="chip filter-trigger"
-                    aria-label={t("絞り込みを開く")}
-                    onClick={() => {
-                      setDraft(filters);
-                      setDraftReturnOrigin(returnOrigin);
-                      setFilterOpen(true);
-                    }}
-                  >
-                    <SlidersHorizontal size={17} />
-                    <span className="desktop-filter-label">{activeCount > 0 ? activeCount : t("絞り込み")}</span><span className="mobile-filter-label">{t("絞り込み")}{activeCount>0?` (${activeCount})`:''}</span>
-                  </button>
-                  <button
                     className={
                       filters.open
                         ? "chip selected open-chip"
@@ -474,10 +455,12 @@ export function FoodMap({ restaurants: initialRestaurants }: { restaurants: Rest
                     <span className="status-dot" />
                     {t("営業中")}
                   </button>
-                  <button type="button" className="primary-button mobile-map-action" aria-label={t("地図を表示")} onClick={openMobileMap}>
-                    <MapPin size={16} aria-hidden="true" /> {t("地図")}
-                  </button>
                   <button className="chip clear-filters" aria-label={t("絞り込み条件をクリア")} title={t("絞り込み条件をクリア")} disabled={activeCount === 0} onClick={clearFilters}><Trash size={17} /></button>
+                  {view !== "plans" && (
+                    <button type="button" className="primary-button mobile-map-action" aria-label={t("地図を表示")} aria-controls="discovery-map" onClick={openMobileMap}>
+                      <MapPin size={16} aria-hidden="true" /> {t("地図")}
+                    </button>
+                  )}
                 </div>
             <div className="time-budget">
               <span className="time-budget-icon">
@@ -898,7 +881,6 @@ export function FoodMap({ restaurants: initialRestaurants }: { restaurants: Rest
             <label className="check-label">
               <input
                 type="checkbox"
-                disabled={!restaurants.some(r=>r.crowd!==null)}
                 checked={draft.quiet}
                 onChange={(e) =>
                   setDraft({ ...draft, quiet: e.target.checked })
@@ -956,15 +938,13 @@ export function FoodMap({ restaurants: initialRestaurants }: { restaurants: Rest
               </p>
               <div className="venue-contact">
                 <span>{t("電話番号 ·")} {canCall && current.phone ? current.phone
-                  : current.sample?.phone ? t("{0} (サンプル)", current.sample.phone) : t("未登録")}</span>
+                  : t("未登録")}</span>
                 {canCall && <a className="primary-button" href={`tel:${phone}`}>
                   <Phone size={17} aria-hidden="true" /> {t("電話する")}
                 </a>}
               </div>
               <p className="helper">{t("営業時間 ·")} {current.hours?.length
                 ? current.hours.map(h=>h.map(t=>t.slice(0,5)).join('–')).join(', ')
-                : current.sample?.hours?.length
-                  ? t("{0} (営業時間例)", current.sample.hours.map(pair => pair.join("–")).join(", "))
                   : t("未登録")}</p>
               <div className="detail-status">
                 <span className="soft-badge">
@@ -972,7 +952,7 @@ export function FoodMap({ restaurants: initialRestaurants }: { restaurants: Rest
                 </span>
               </div>
               <VenueTags restaurant={current} />
-              {current.crowdAt&&<p className="helper">{current.sample?.crowd ? t("混雑例") : current.staff ? t("店舗") : t("利用者")} {t("· 更新：")}{new Date(current.crowdAt).toLocaleTimeString(locale,{timeZone:'Asia/Ho_Chi_Minh',hour:'2-digit',minute:'2-digit'})}</p>}
+              {current.crowdAt&&<p className="helper">{current.staff ? t("店舗") : t("利用者")} {t("· 更新：")}{new Date(current.crowdAt).toLocaleTimeString(locale,{timeZone:'Asia/Ho_Chi_Minh',hour:'2-digit',minute:'2-digit'})}</p>}
               {alternatives&&<section className="alternatives">
                 <h3>{t("ほかの候補")}</h3>
                 {alternatives.length?alternatives.map(r=><button key={r.id} type="button" onClick={e=>{
@@ -1016,11 +996,11 @@ export function FoodMap({ restaurants: initialRestaurants }: { restaurants: Rest
                 }}/>:<button className="secondary-button" onClick={()=>setAccountOpen(true)}>{t("ログインして投稿")}</button>}
               <div className="public-reviews" aria-live="polite">
                 {publicReviews === null && <p className="helper">{t("口コミを読み込み中…")}</p>}
-                {publicReviews?.length === 0 && !sampleReviews.length && !reviewError && (
+                {publicReviews?.length === 0 && !reviewError && (
                   <p className="helper">{t("口コミはありません。")}</p>
                 )}
-                {publicReviews && [...publicReviews, ...sampleReviews].map(item => (
-                  <ReviewCard key={item.id} item={item} rehearsal={current.dataSource === "rehearsal"} />
+                {publicReviews && publicReviews.map(item => (
+                  <ReviewCard key={item.id} item={item} />
                 ))}
                 {reviewError && <p role="alert" className="form-error">{t(reviewError)}</p>}
               </div>

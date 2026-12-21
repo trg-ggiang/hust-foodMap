@@ -97,7 +97,7 @@
   .login-back span { display:none; }
 }
 .mobile-map-toolbar { display:none; }
-.mobile-search-label,.mobile-filter-label,.quick-filters .mobile-map-action,.mobile-restaurant-actions,.quick-filters .mobile-quick { display:none; }
+.mobile-search-label,.mobile-filter-label,.discovery-controls .mobile-map-action,.mobile-restaurant-actions,.quick-filters .mobile-quick { display:none; }
 /* One scroll owner per discovery column: no filter/list scroll traps. */
 .workspace .discovery-panel { overflow-y:auto; overflow-x:hidden; overscroll-behavior-y:contain; scrollbar-gutter:stable; -webkit-overflow-scrolling:touch; }
 .discovery-panel .discovery-controls { flex:none; max-height:none; overflow:visible; overscroll-behavior:auto; }
@@ -167,7 +167,6 @@ button:active:not(:disabled) { transform:scale(.98); }
   .discovery-controls .quick-filters { margin:0 22px 20px; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
   .discovery-controls .quick-filters .chip { width:auto; min-width:0; height:52px; font-size:15px; justify-content:flex-start; padding:0 14px; gap:10px; border:1px solid var(--border); }
   .discovery-controls .quick-filters .chip svg { width:21px; height:21px; flex-shrink:0; }
-  .discovery-controls .quick-filters .clear-filters { grid-column:1/-1; justify-self:end; height:44px; min-height:44px; width:44px; justify-content:center; padding:0; }
   .desktop-filter-label { display:none; }
   .mobile-filter-label { display:inline; }
   .discovery-panel .time-budget { margin:0 22px 22px; padding:16px; display:flex; flex-wrap:wrap; gap:12px; }
@@ -195,7 +194,7 @@ button:active:not(:disabled) { transform:scale(.98); }
   }
   .discovery-controls .quick-filters .chip,
   .discovery-controls .category,
-  .quick-filters .mobile-map-action {
+  .discovery-controls .quick-filters .mobile-map-action {
     display:flex;
     align-items:center;
     justify-content:center;
@@ -210,19 +209,42 @@ button:active:not(:disabled) { transform:scale(.98); }
   }
   .discovery-controls .category svg,
   .discovery-controls .quick-filters svg {width:16px;height:16px;flex-shrink:0}
-  .discovery-controls .quick-filters .clear-filters {grid-column:3}
+  .discovery-controls .quick-filters .mobile-map-action { grid-column:1; }
+  .discovery-controls .quick-filters:has(.clear-filters:enabled) {
+    grid-template-columns:repeat(3,minmax(0,1fr)) 44px;
+    gap:6px;
+  }
+  .discovery-controls .quick-filters .chip { white-space:normal; }
+  .discovery-controls .quick-filters .clear-filters { width:44px; padding:0; }
+  .discovery-controls .quick-filters .clear-filters svg { width:14px; height:14px; }
   .discovery-controls .search-box:focus-within {outline:2px solid var(--navy);outline-offset:2px}
   .discovery-controls .quick-filters .clear-filters:disabled { display:none; }
   .discovery-controls .quick-filters .chip[aria-pressed="true"] {
     background:var(--soft); border-color:var(--navy); color:var(--navy);
   }
-  .discovery-controls .quick-filters .chip[aria-label="Chọn ngân sách"],
   .discovery-controls .quick-filters .chip.walk-filter,
   .discovery-panel .time-budget { display:none; }
   .discovery-controls .results-heading { display:flex; padding:8px 16px; gap:8px; }
   .discovery-controls .results-heading select { min-height:44px; max-width:35%; }
-  .mobile-restaurant-actions { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0; }
+  .mobile-restaurant-actions {
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:8px;
+    margin:12px auto;
+    max-width:24rem;
+  }
+  .mobile-restaurant-actions > button { padding-inline:8px; text-align:center; }
   .restaurant-detail .desktop-walking-action, .restaurant-detail .desktop-save-action { display:none; }
+  .restaurant-detail .detail-actions {
+    grid-template-columns:minmax(0,1fr);
+    justify-items:center;
+    bottom:0;
+  }
+  .restaurant-detail .detail-actions > .primary-button {
+    width:min(100%,24rem);
+    justify-content:center;
+    text-align:center;
+  }
   .workspace .map-workspace { display:none; }
   .discovery-intro h1 { font-size:30px; }
   .discovery-intro p { font-size:14px; line-height:1.6; }

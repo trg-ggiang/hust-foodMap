@@ -171,7 +171,7 @@ export function selectDiscoveryRestaurants(
       : restaurant.price <= filters.budget)
     && (!filters.walk || getWalkingMinutes(restaurant, origin, options.position) <= filters.walk)
     && (!filters.available || getMealMinutes(restaurant, origin, returnOrigin, options.position) <= filters.available)
-    && (restaurant.sample?.rating?.average ?? restaurant.rating) >= filters.rating
+    && restaurant.rating >= filters.rating
     && (!filters.open || restaurant.open)
     && (!filters.quiet || restaurant.crowd === "Vắng")
     && (!filters.amenity || restaurant.amenities.includes(filters.amenity))
@@ -181,7 +181,7 @@ export function selectDiscoveryRestaurants(
       case "price": return Number(a.priceKnown===false)-Number(b.priceKnown===false) || a.price - b.price;
       case "walk": return getWalkingMinutes(a, origin, options.position) - getWalkingMinutes(b, origin, options.position);
       case "fast": return getMealMinutes(a, origin, returnOrigin, options.position) - getMealMinutes(b, origin, returnOrigin, options.position);
-      default: return (b.sample?.rating?.average ?? b.rating) - (a.sample?.rating?.average ?? a.rating);
+      default: return b.rating - a.rating;
     }
   });
 }

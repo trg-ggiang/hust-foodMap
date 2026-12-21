@@ -14,6 +14,7 @@ import {
   Delete,
   Get,
   Injectable,
+  Logger,
   Module,
   OnModuleDestroy,
   Param,
@@ -96,6 +97,7 @@ class CrowdDto {
 
 @Injectable()
 export class AccountService implements OnModuleDestroy {
+  private readonly logger = new Logger(AccountService.name);
   private readonly pool = process.env.DATABASE_URL
     ? new Pool({
         connectionString: databaseUrl(process.env.DATABASE_URL),
@@ -192,7 +194,7 @@ export class AccountService implements OnModuleDestroy {
     if (name.length < 2)
       throw new BadRequestException("氏名は2文字以上です。");
     const email = input.email.toLowerCase();
-    const user = process.env.GMAIL_USER;
+    const user = process.env.GMAIL_USER?.trim();
     const pass = process.env.GMAIL_APP_PASSWORD?.replace(/\s/g, "");
     if (!user || !pass)
       throw new ServiceUnavailableException(
@@ -212,14 +214,14 @@ export class AccountService implements OnModuleDestroy {
     );
     if (!row.ok)
       throw new HttpException("60秒後に再送できます。", 429);
-    const mail = nodemailer.createTransport({
-      service: "gmail",
-      auth: { user, pass },
-      connectionTimeout: 5000,
-      greetingTimeout: 5000,
-      socketTimeout: 10000,
-    });
     try {
+      const mail = nodemailer.createTransport({
+        service: "gmail",
+        auth: { user, pass },
+        connectionTimeout: 5000,
+        greetingTimeout: 5000,
+        socketTimeout: 10000,
+      });
       await mail.sendMail({
         from: { name: "HUST FoodMap", address: user },
         to: email,
@@ -240,7 +242,14 @@ export class AccountService implements OnModuleDestroy {
             </div>
           </body></html>`,
       });
-    } catch {
+    } catch (error) {
+      const smtp = error as { code?: unknown; responseCode?: unknown } | null;
+      const code = typeof smtp?.code === "string" && /^[A-Z0-9_]{1,32}$/.test(smtp.code)
+        ? smtp.code : "UNKNOWN";
+      const responseCode = typeof smtp?.responseCode === "number"
+        && Number.isInteger(smtp.responseCode) && smtp.responseCode >= 400 && smtp.responseCode <= 599
+        ? smtp.responseCode : null;
+      this.logger.warn(`OTP SMTP send failed: ${code}${responseCode ? ` (${responseCode})` : ""}`);
       throw new ServiceUnavailableException(
         "メールを送信できません。60秒後に再試行してください。",
       );

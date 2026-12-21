@@ -3,17 +3,16 @@ import type { DataEnvelope, Restaurant } from "@hust-foodmap/contracts";
 import { matchesFoodGroup } from "@hust-foodmap/contracts/food-groups";
 import { restaurants } from "./restaurant.fixtures";
 import { RestaurantQueryDto } from "./restaurant-query.dto";
-import { sampleRestaurantDetails, sampleReviews, withClassData, classOrder } from "./restaurant-review.fixtures";
 import { CatalogRepository } from "./catalog.repository";
 const sampleCatalog = {
   source: "sample" as const,
   updatedAt: null,
   data: restaurants.map((restaurant) => ({ ...restaurant, dataSource: "sample" })),
 };
-const publicRestaurant = (row: Restaurant): Restaurant => withClassData({
+const publicRestaurant = (row: Restaurant): Restaurant => ({
   ...row,
   crowd: row.crowd === "Vừa" ? "Bình thường" : row.crowd,
-  sample: sampleRestaurantDetails(row),
+  sample: undefined,
 });
 const normalize = (value: string) =>
   value
@@ -32,8 +31,8 @@ const hasPublishableAddress = (row: Restaurant) =>
 export class RestaurantsService {
   constructor(private readonly catalog: CatalogRepository) {}
   async reviews(id: string) {
-    const { data: restaurant } = await this.get(id);
-    return { data: await this.catalog.reviews(id), samples: sampleReviews(restaurant) };
+    await this.get(id);
+    return { data: await this.catalog.reviews(id) };
   }
   async list(query: RestaurantQueryDto): Promise<DataEnvelope<Restaurant[]>> {
     const envelope = process.env.CATALOG_SOURCE === 'sample'
@@ -53,7 +52,7 @@ export class RestaurantsService {
           (!query.category || matchesFoodGroup(r, query.category)) &&
           (query.maxPrice === undefined || (r.priceKnown !== false && r.price <= query.maxPrice)) &&
           (query.openOnly !== "true" || r.open),
-      ).sort((a, b) => classOrder(a) - classOrder(b)),
+      ),
     };
   }
   async get(id: string): Promise<DataEnvelope<Restaurant>> {
