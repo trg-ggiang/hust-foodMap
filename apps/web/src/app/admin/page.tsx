@@ -1,10 +1,14 @@
 import { RestaurantAdmin } from '@/features/admin/restaurant-admin';
+import { requestLanguage } from '@/lib/server/language';
+import { pageText } from '@/lib/page-text';
 import './admin.css';
 
-export const metadata = {
-  title: '店舗管理 | HUST FoodMap',
-  robots: { index: false, follow: false },
-};
+export async function generateMetadata() {
+  return {
+    ...pageText('/admin', await requestLanguage()),
+    robots: { index: false, follow: false },
+  };
+}
 
 export default function AdminPage() {
   return <RestaurantAdmin />;

@@ -1,5 +1,5 @@
 "use client";
-import { catalogLabel } from "@/lib/catalog-labels";
+import { useLanguage } from "@/lib/language";
 import type { StaffVenue } from "@hust-foodmap/contracts";
 import { useEffect, useId, useState } from "react";
 import { Eye, EyeSlash, ArrowRight, SignOut } from "@phosphor-icons/react";
@@ -12,6 +12,7 @@ export function AuthForm({
   onSuccess: (state: AccountState) => void;
   standalone?: boolean;
 }) {
+  const { t } = useLanguage();
   const [mode, setMode] = useState<"login" | "register">("login");
   const [show, setShow] = useState(false),
     [busy, setBusy] = useState(false),
@@ -22,6 +23,17 @@ export function AuthForm({
     email: string;
   } | null>(null);
   const id = useId();
+  const [secondsLeft, setSecondsLeft] = useState(0);
+  useEffect(() => {
+    if (!pending) return;
+    const deadline = Date.now() + 60000;
+    const timer = window.setInterval(() => {
+      const remaining = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+      setSecondsLeft(remaining);
+      if (!remaining) window.clearInterval(timer);
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [pending]);
   const registering = mode === "register";
   const Heading = standalone ? "h1" : "h2";
   function switchMode(next: typeof mode) {
@@ -58,7 +70,7 @@ export function AuthForm({
     }
     const email = String(form.get("email")).trim();
     if (registering && !/@sis\.hust\.edu\.vn$/i.test(email)) {
-      setEmailError("@sis.hust.edu.vn のメールを入力してください。");
+      setEmailError(t("@sis.hust.edu.vn のメールを入力してください。"));
       event.currentTarget
         .querySelector<HTMLInputElement>('[name="email"]')
         ?.focus();
@@ -78,11 +90,12 @@ export function AuthForm({
           "POST",
           input,
         );
+        setSecondsLeft(60);
         setPending({ ...result, email });
       } else onSuccess(await accountRequest("auth/login", "POST", input));
     } catch (e) {
       setError(
-        e instanceof Error ? e.message : "ログインできません。",
+        e instanceof Error ? e.message : t("ログインできません。"),
       );
     } finally {
       setBusy(false);
@@ -92,29 +105,27 @@ export function AuthForm({
     <div className="auth-form-wrap">
       <Heading>
         {pending
-          ? "メール認証"
+          ? t("メール認証")
           : registering
-            ? "アカウント登録"
-            : "ログイン"}
+            ? t("アカウント登録")
+            : t("ログイン")}
       </Heading>
       {(pending || registering) && <p className="auth-description">
         {pending
-          ? "6桁のコードを送信しました：" +
-            pending.email +
-            "（有効期限10分）"
+          ? <><strong>{pending.email}</strong> {t("に認証コードを送信しました。10分以内に入力してください。")}</>
           : registering
-            ? "HUSTの学生メール"
+            ? t("HUSTの学生メールに6桁の認証コードを送信します。")
             : ""}
       </p>}
-      {!standalone && (
-        <div className="auth-tabs" aria-label="アカウント">
+      {!standalone && !pending && (
+        <div className="auth-tabs" aria-label={t("アカウント")}>
           <button
             type="button"
             aria-pressed={!registering}
             disabled={busy}
             onClick={() => switchMode("login")}
           >
-            ログイン
+            {t("ログイン")}
           </button>
           <button
             type="button"
@@ -122,7 +133,7 @@ export function AuthForm({
             disabled={busy}
             onClick={() => switchMode("register")}
           >
-            アカウント登録
+            {t("アカウント登録")}
           </button>
         </div>
       )}
@@ -130,7 +141,7 @@ export function AuthForm({
         <div style={{ display: pending ? "none" : "contents" }}>
           {registering && (
             <label htmlFor={id + "-name"}>
-              氏名
+              {t("氏名")}
               <input
                 id={id + "-name"}
                 name="name"
@@ -144,7 +155,7 @@ export function AuthForm({
           )}
           <div className="auth-password-group">
             <label htmlFor={id + "-email"}>
-              {registering ? "学生メール" : "メールアドレス"}
+              {registering ? t("学生メール") : t("メールアドレス")}
             </label>
             <input
               id={id + "-email"}
@@ -156,7 +167,7 @@ export function AuthForm({
               maxLength={254}
               required
               placeholder={
-                registering ? "tenban@sis.hust.edu.vn" : "メールアドレス"
+                registering ? "tenban@sis.hust.edu.vn" : t("メールアドレス")
               }
               aria-invalid={emailError ? true : undefined}
               aria-describedby={
@@ -177,13 +188,13 @@ export function AuthForm({
             ) : (
               registering && (
                 <small id={id + "-email-help"}>
-                  @sis.hust.edu.vn のメールを入力してください。
+                  {t("@sis.hust.edu.vn のメールを入力してください。")}
                 </small>
               )
             )}
           </div>
           <div className="auth-password-group">
-            <label htmlFor={id + "-password"}>パスワード</label>
+            <label htmlFor={id + "-password"}>{t("パスワード")}</label>
             <div className="password-field">
               <input
                 id={id + "-password"}
@@ -199,7 +210,7 @@ export function AuthForm({
               />
               <button
                 type="button"
-                aria-label={show ? "パスワードを隠す" : "パスワードを表示"}
+                aria-label={show ? t("パスワードを隠す") : t("パスワードを表示")}
                 onClick={() => setShow(!show)}
               >
                 {show ? (
@@ -210,14 +221,21 @@ export function AuthForm({
               </button>
             </div>
             {registering && (
-              <small id={id + "-password-help"}>8文字以上</small>
+              <small id={id + "-password-help"}>{t("8文字以上")}</small>
             )}
           </div>
         </div>
         {pending && (
           <div key={pending.challenge} className="auth-password-group">
-            <label htmlFor={id + "-code"}>認証コード</label>
+            <label htmlFor={id + "-code"}>{t("認証コード（6桁）")}</label>
             <input
+              className="auth-code"
+              placeholder="000000"
+              aria-invalid={Boolean(error)}
+              onChange={(event) => {
+                event.target.value = event.target.value.normalize("NFKC").replace(/[^0-9]/g, "").slice(0, 6);
+                setError("");
+              }}
               autoFocus
               required
               name="code"
@@ -225,13 +243,12 @@ export function AuthForm({
               inputMode="numeric"
               autoComplete="one-time-code"
               pattern="[0-9]{6}"
-              maxLength={6}
             />
           </div>
         )}
         {error && (
           <p className="form-error" role="alert">
-            {error}
+            {t(error)}
           </p>
         )}
         <button
@@ -240,12 +257,12 @@ export function AuthForm({
           type="submit"
         >
           {busy
-            ? "処理中…"
+            ? t("処理中…")
             : pending
-              ? "認証"
+              ? t("認証して登録を完了")
               : mode === "login"
-                ? "ログイン"
-                : "アカウント登録"}
+                ? t("ログイン")
+                : t("認証コードを送信")}
           <ArrowRight size={19} />
         </button>
         {pending && (
@@ -254,10 +271,10 @@ export function AuthForm({
               type="submit"
               value="resend"
               formNoValidate
-              disabled={busy}
+              disabled={busy || secondsLeft > 0}
               className="secondary-button"
             >
-              60秒後に再送
+              {secondsLeft ? t("{0}秒後に再送できます", secondsLeft) : t("認証コードを再送")}
             </button>
             <button
               type="button"
@@ -265,20 +282,20 @@ export function AuthForm({
               disabled={busy}
               onClick={() => switchMode("register")}
             >
-              メールを変更
+              {t("メールを変更")}
             </button>
           </>
         )}
       </form>
       {standalone && (
         <div className="login-mode-switch">
-          <span>{registering ? "登録済みの方" : "未登録の方"}</span>
+          <span>{registering ? t("登録済みの方") : t("未登録の方")}</span>
           <button
             type="button"
             disabled={busy}
             onClick={() => switchMode(registering ? "login" : "register")}
           >
-            {registering ? "ログイン" : "アカウント登録"}
+            {registering ? t("ログイン") : t("アカウント登録")}
           </button>
         </div>
       )}
@@ -294,6 +311,7 @@ export function AccountPanel({
   onReport: () => void;
   onChange: (state: AccountState) => void;
 }) {
+  const { t, catalogLabel } = useLanguage();
   const [busy, setBusy] = useState(false),
     [error, setError] = useState("");
   const [venues, setVenues] = useState<StaffVenue[]>([]);
@@ -306,7 +324,7 @@ export function AccountPanel({
         if (active) setVenues(rows);
       })
       .catch(() => {
-        if (active) setError("担当店舗を読み込めません。");
+        if (active) setError(t("担当店舗を読み込めません。"));
       });
     return () => {
       active = false;
@@ -318,18 +336,18 @@ export function AccountPanel({
       <span className="profile-initial">
         {state.user.name.slice(0, 1).toUpperCase()}
       </span>
-      <h2>{state.user.name}さん</h2>
+      <h2>{state.user.name}{t("さん")}</h2>
       <p>{state.user.email}</p>
       {error && (
         <p className="form-error" role="alert">
-          {error}
+          {t(error)}
         </p>
       )}
       {venues.map((venue) => (
         <section key={venue.slug}>
           <h3>{venue.name}</h3>
           <p>{venue.address}</p>
-          <p>混雑状況を更新</p>
+          <p>{t("混雑状況を更新")}</p>
           <div className="crowd-actions">
             {(["Vắng", "Vừa", "Đông"] as const).map((level) => (
               <button
@@ -382,7 +400,7 @@ export function AccountPanel({
         }}
       >
         <SignOut size={19} />
-        ログアウト
+        {t("ログアウト")}
       </button>
     </div>
   );

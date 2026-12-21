@@ -8,8 +8,8 @@ export const origins = [
   },
   { name: "D9棟", coordinate: [105.849, 21.0055] as [number, number] },
 ];
-export const money = (amount: number) =>
-  new Intl.NumberFormat("ja-JP", {
+export const money = (amount: number, locale: string) =>
+  new Intl.NumberFormat(locale, {
     style: "currency",
     currency: "VND",
     maximumFractionDigits: 0,

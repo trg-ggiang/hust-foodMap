@@ -223,11 +223,22 @@ export class AccountService implements OnModuleDestroy {
       await mail.sendMail({
         from: { name: "HUST FoodMap", address: user },
         to: email,
-        subject: "メール認証 HUST FoodMap",
-        text:
-          "認証コード：" +
-          code +
-          "（有効期限10分）",
+        subject: "【HUST FoodMap】アカウント登録用の認証コード",
+        text: `認証コード：${code}\n登録画面にこの6桁のコードを入力してください。有効期限は10分です。\n登録に心当たりがない場合は、このメールを破棄してください。`,
+        html: `<!doctype html>
+          <html lang="ja"><body style="margin:0;background:#f6f4ef;color:#20354a;font-family:Arial,sans-serif">
+            <div style="max-width:440px;margin:24px auto;padding:24px;background:white;border-radius:16px;line-height:1.7">
+              <strong>HUST FoodMap</strong>
+              <h1 style="font-size:22px">メールアドレスの確認</h1>
+              <p>登録画面に以下の6桁の認証コードを入力してください。</p>
+              <div style="background:#f6f4ef;border:1px solid #dfdbd3;border-radius:12px;text-align:center;padding:16px">
+                認証コード<br>
+                <strong style="font:700 30px monospace;letter-spacing:5px">${code}</strong>
+              </div>
+              <p>有効期限は発行から10分です。コードは他の人に教えないでください。</p>
+              <small>登録に心当たりがない場合は、このメールを破棄してください。</small>
+            </div>
+          </body></html>`,
       });
     } catch {
       throw new ServiceUnavailableException(
