@@ -134,43 +134,65 @@ export function RestaurantSidebarCard({
       className={`restaurant-card ${selected ? "is-selected" : ""}`}
       data-restaurant-id={r.id}
       data-highlight={highlight}
-      onMouseEnter={() => onHover(r.id)}
-      onMouseLeave={() => onHover(null)}
+      onPointerEnter={event => {
+        if (event.pointerType === "mouse") onHover(r.id);
+      }}
+      onPointerLeave={event => {
+        if (event.pointerType === "mouse") onHover(null);
+      }}
       onFocus={() => onHover(r.id)}
       onBlur={() => onHover(null)}
     >
       <button
-        className="card-main"
+        type="button"
+        className="card-trigger"
         onClick={onSelect}
         aria-label={t("詳細：{0}", restaurantDisplayName(r.name))}
         aria-pressed={selected}
       >
-        <Image
-          src={r.image}
-          alt={t("店舗写真：{0}", restaurantDisplayName(r.name))}
-          width={104}
-          height={106}
-          sizes="104px"
-          loading={loading}
-          fetchPriority={loading === "eager" ? "high" : "auto"}
-        />
-        <div className="card-copy">
-          <span className="card-category">{catalogLabel(r.category)}</span>
-          <h2>{restaurantDisplayName(r.name)}</h2>
-          <RestaurantFacts restaurant={r} />
-          <div className="card-status">
-            <span className={r.hours?.length ? (r.open ? "open" : "closed-text") : undefined}>
-              {r.hours?.length
-                ? (r.open ? t("営業中 · ") : t("営業時間外 · ")) + r.hours.map(pair => pair.join("–")).join(", ")
-                : r.sample?.hours?.length
-                  ? t("営業時間例 · ") + r.sample.hours.map(pair => pair.join("–")).join(", ")
-                  : t("営業時間未登録")}
-            </span>
+        <div className="card-main">
+          <Image
+            src={r.image}
+            alt={t("店舗写真：{0}", restaurantDisplayName(r.name))}
+            width={104}
+            height={106}
+            sizes="104px"
+            loading={loading}
+            fetchPriority={loading === "eager" ? "high" : "auto"}
+          />
+          <div className="card-copy">
+            <span className="card-category">{catalogLabel(r.category)}</span>
+            <h2>{restaurantDisplayName(r.name)}</h2>
+            <RestaurantFacts restaurant={r} />
+            <div className="card-status">
+              <span className={r.hours?.length ? (r.open ? "open" : "closed-text") : undefined}>
+                {r.hours?.length
+                  ? (r.open ? t("営業中 · ") : t("営業時間外 · ")) + r.hours.map(pair => pair.join("–")).join(", ")
+                  : r.sample?.hours?.length
+                    ? t("営業時間例 · ") + r.sample.hours.map(pair => pair.join("–")).join(", ")
+                    : t("営業時間未登録")}
+              </span>
+            </div>
           </div>
+          <VenueTags restaurant={r} showTime />
         </div>
-        <VenueTags restaurant={r} showTime />
+        <div className="card-footer">
+          <span>
+            <span className="recommendation-reason">{r.reason}</span>
+            <span className="card-meal-time">
+              <Clock size={12} />
+              ~{totalMinutes}{t("分 · 往復")} {totalMinutes-20-(r.wait||0)}{t("′分 · 食事15分 · 予備5分")}
+              {!r.wait?t(" · 待ち時間を除く"):t(" · 待ち")+r.wait+t("分")}
+            </span>
+          </span>
+          <span>
+            <Users size={14} />
+            {r.plans}{t("人が来店予定")}
+          </span>
+        </div>
       </button>
       <button
+        type="button"
         className="save-button"
         aria-label={`${saved ? t("保存を解除") : t("保存")} ${restaurantDisplayName(r.name)}`}
         aria-pressed={saved}
@@ -178,20 +200,6 @@ export function RestaurantSidebarCard({
       >
         <Heart size={18} weight={saved ? "fill" : "regular"} />
       </button>
-      <div className="card-footer">
-        <span>
-          <span className="recommendation-reason">{r.reason}</span>
-          <span className="card-meal-time">
-            <Clock size={12} />
-            ~{totalMinutes}{t("分 · 往復")} {totalMinutes-20-(r.wait||0)}{t("′分 · 食事15分 · 予備5分")}
-            {!r.wait?t(" · 待ち時間を除く"):t(" · 待ち")+r.wait+t("分")}
-          </span>
-        </span>
-        <span>
-          <Users size={14} />
-          {r.plans}{t("人が来店予定")}
-        </span>
-      </div>
     </article>
   );
 }

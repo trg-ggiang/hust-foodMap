@@ -635,7 +635,7 @@ export function FoodMap({ restaurants: initialRestaurants }: { restaurants: Rest
                     onHover={setHovered}
                     onSelect={() => {
                       selectRestaurant(r.id);
-                      if (matchMedia(PHONE_QUERY).matches) {
+                      if (matchMedia(PHONE_QUERY).matches || matchMedia("(pointer: coarse)").matches) {
                         setDetailOpen(true);
                       }
                     }}
