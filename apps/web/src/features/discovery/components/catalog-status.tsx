@@ -1,3 +1,5 @@
+"use client";
+import { useLanguage } from "@/lib/language";
 import type { ReactNode } from "react";
 
 export function CatalogStatus({ children }: { children: ReactNode }) {
@@ -12,9 +14,10 @@ export function CatalogStatus({ children }: { children: ReactNode }) {
 }
 
 export function CatalogLoading() {
+  const { t } = useLanguage();
   return (
     <CatalogStatus>
-      <p role="status">店舗を読み込み中…</p>
+      <p role="status">{t("店舗を読み込み中…")}</p>
     </CatalogStatus>
   );
 }

@@ -1,4 +1,5 @@
 "use client";
+import { useLanguage } from "@/lib/language";
 
 import { useEffect, useRef, useState } from "react";
 import type { Restaurant } from "@hust-foodmap/contracts";
@@ -16,6 +17,7 @@ export function CatalogClient({
 }: {
   initialRestaurants: Restaurant[] | null;
 }) {
+  const { t } = useLanguage();
   const [state, setState] = useState<CatalogState>(() =>
     initialRestaurants
       ? { status: "ready", restaurants: initialRestaurants }
@@ -45,10 +47,10 @@ export function CatalogClient({
   return (
     <CatalogStatus>
       <div role="alert">
-        <h1>店舗一覧を読み込めません</h1>
-        <p>接続を確認してください。</p>
+        <h1>{t("店舗一覧を読み込めません")}</h1>
+        <p>{t("接続を確認してください。")}</p>
         <button className="primary-button" onClick={retry}>
-          再試行
+          {t("再試行")}
         </button>
       </div>
     </CatalogStatus>

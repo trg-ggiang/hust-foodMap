@@ -536,6 +536,13 @@ html, body { font-size: 14px; }
 .modal-content::-webkit-scrollbar { display: none; }
 
 .appearance-settings { display: grid; gap: 18px; }
+.language-options { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.language-options label {
+  display:flex; align-items:center; justify-content:center; gap:8px;
+  min-height:48px; border:1px solid var(--border); border-radius:10px; cursor:pointer;
+}
+.language-options label:has(:checked) { background:var(--soft); border-color:var(--navy); font-weight:600; }
+.language-options input { accent-color:var(--navy); }
 .appearance-settings legend { font-weight: 600; margin-bottom: 10px; }
 .map-theme-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .map-theme-options label { display: flex; align-items: center; gap: 9px; min-height: 48px; padding: 10px 14px; border: 1px solid #b7c7ce; border-radius: 10px; cursor: pointer; }

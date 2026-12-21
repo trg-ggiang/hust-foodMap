@@ -62,6 +62,9 @@ test("Gmail OTP handshake, session boundaries and review uploads (isolated trans
   const data = await signup.json();
   assert.deepEqual(Object.keys(data), ["challenge"]);
   const code = message.text.match(/[0-9]{6}/)[0];
+  assert.match(message.subject, /認証コード/);
+  assert.ok(message.html.includes(`>${code}</strong>`));
+  assert.match(message.html, /10分/);
   assert.notEqual(code, pending[2]);
   const verify = (code) => request("auth/verify", { ...data, code });
   assert.equal((await verify("000000")).status, 400);

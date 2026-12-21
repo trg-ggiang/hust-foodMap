@@ -5,7 +5,7 @@ export type Coordinate = [number, number];
 type LocationState = { status: "loading" | "ready" | "error"; coordinate: Coordinate | null; accuracy: number | null; message: string };
 
 /** Position is held in memory only; never written to URLs or local storage. */
-export function useUserLocation() {
+export function useUserLocation(useCampusOrigin = false) {
   const [state, setState] = useState<LocationState>({ status: "loading", coordinate: null, accuracy: null, message: "現在地を取得中…" });
   const watch = useRef<number | null>(null);
   const generation = useRef(0);
@@ -32,6 +32,9 @@ export function useUserLocation() {
         : error.code === 3 ? "位置情報の取得がタイムアウトしました。" : "現在地を取得できません。" });
     }, { enableHighAccuracy: true, maximumAge: 15000, timeout: 12000 });
   }, [stop]);
-  useEffect(() => { request(); return stop; }, [request, stop]);
+  useEffect(() => {
+    if (!useCampusOrigin) request();
+    return stop;
+  }, [request, stop, useCampusOrigin]);
   return { ...state, request };
 }

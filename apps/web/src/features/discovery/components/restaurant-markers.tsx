@@ -1,18 +1,18 @@
-import { catalogLabel, restaurantDisplayName } from "@/lib/catalog-labels";
+import { useLanguage, type Translate } from "@/lib/language";
 import Image from "@/components/food-image";
 import { Star, PersonSimpleWalk, X, ArrowRight } from "@phosphor-icons/react";
 import { compactPrice, type Restaurant } from "@/lib/data";
 
 export const BUSY_PLAN_THRESHOLD = 6;
 
-function demandLabel(plans: number) {
-  return `${plans}人が来店予定`;
+function demandLabel(plans: number, t: Translate) {
+  return t("{0}人が来店予定", plans);
 }
 
-function mapRating(restaurant: Restaurant) {
+function mapRating(restaurant: Restaurant, t: Translate) {
   if (restaurant.reviews) return Number(restaurant.rating).toFixed(1);
   const sample = restaurant.sample?.rating;
-  return sample ? `${sample.average.toFixed(1)}（例）` : null;
+  return sample ? t("{0}（例）", sample.average.toFixed(1)) : null;
 }
 
 export type SearchResultHighlightState =
@@ -43,14 +43,15 @@ export function MapRestaurantMarker({
   onSelect,
   onHover,
 }: MarkerProps) {
-  const rating = mapRating(r);
+  const { t, restaurantDisplayName } = useLanguage();
+  const rating = mapRating(r, t);
   return (
     <button
       className="food-pin"
       data-highlight={highlight}
       data-demand={r.plans >= BUSY_PLAN_THRESHOLD ? "high" : "low"}
       data-food-pin={r.id}
-      aria-label={`${restaurantDisplayName(r.name)}, ${r.priceKnown === false ? "価格未登録" : "最低価格：" + compactPrice(r.price)}, ${rating ? "評価 " + rating : "口コミなし"}, ${demandLabel(r.plans)}`}
+      aria-label={`${restaurantDisplayName(r.name)}, ${r.priceKnown === false ? t("価格未登録") : t("最低価格：") + compactPrice(r.price)}, ${rating ? t("評価 ") + rating : t("口コミなし")}, ${demandLabel(r.plans, t)}`}
       aria-pressed={false}
       onClick={onSelect}
       onMouseEnter={() => onHover(r.id)}
@@ -63,10 +64,10 @@ export function MapRestaurantMarker({
       </span>
       <span className="food-pin-name">{restaurantDisplayName(r.name)}</span>
       <span className="food-pin-facts">
-        <strong>{r.priceKnown === false ? '価格未登録' : compactPrice(r.price) + '〜'}</strong>
+        <strong>{r.priceKnown === false ? t("価格未登録") : t("{0}〜", compactPrice(r.price))}</strong>
         <span>
           <Star size={11} weight="fill" />
-          {rating ?? "新着"}
+          {rating ?? t("新着")}
         </span>
       </span>
     </button>
@@ -81,18 +82,19 @@ export function ActiveMapRestaurantMarker({
   onDetail: () => void;
   onClose: () => void;
 }) {
+  const { t, catalogLabel, restaurantDisplayName } = useLanguage();
   return (
     <article
       className="active-food-pin"
       data-demand={r.plans >= BUSY_PLAN_THRESHOLD ? "high" : "low"}
       data-food-pin={r.id}
       data-highlight="selected"
-      aria-label={`選択中：${restaurantDisplayName(r.name)}`}
+      aria-label={t("選択中：{0}", restaurantDisplayName(r.name))}
     >
       <span className="pin-thumbnail">
         <Image
           src={r.image}
-          alt={`店舗写真：${restaurantDisplayName(r.name)}`}
+          alt={t("店舗写真：{0}", restaurantDisplayName(r.name))}
           width={260}
           height={120}
           sizes="260px"
@@ -101,29 +103,29 @@ export function ActiveMapRestaurantMarker({
       <button
         className="active-pin-close"
         onClick={onClose}
-        aria-label="選択を解除"
+        aria-label={t("選択を解除")}
       >
         <X size={16} />
       </button>
       <div className="active-pin-copy">
         <span className="active-pin-category">
-          {catalogLabel(r.category)} · {r.open ? "営業時間内" : r.hours ? "営業時間外" : "営業時間未登録"}
+          {catalogLabel(r.category)} · {r.open ? t("営業時間内") : r.hours ? t("営業時間外") : t("営業時間未登録")}
         </span>
         <h2>{restaurantDisplayName(r.name)}</h2>
-        <span className="active-pin-category">{demandLabel(r.plans)}</span>
+        <span className="active-pin-category">{demandLabel(r.plans, t)}</span>
         <div className="active-pin-facts">
-          <strong>{r.priceKnown === false ? '価格未登録' : compactPrice(r.price) + '〜'}</strong>
+          <strong>{r.priceKnown === false ? t("価格未登録") : t("{0}〜", compactPrice(r.price))}</strong>
           <span>
             <Star size={14} weight="fill" />
-            {mapRating(r) ?? "口コミなし"}
+            {mapRating(r, t) ?? t("口コミなし")}
           </span>
           <span>
             <PersonSimpleWalk size={16} />
-            {r.walk}分
+            {r.walk}{t("分")}
           </span>
         </div>
         <button className="active-pin-detail" onClick={onDetail}>
-          詳細 <ArrowRight size={16} />
+          {t("詳細")} <ArrowRight size={16} />
         </button>
       </div>
     </article>

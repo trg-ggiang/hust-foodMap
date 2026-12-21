@@ -1,6 +1,6 @@
 "use client";
+import { useLanguage, LanguagePicker, type Translate } from "@/lib/language";
 
-import { catalogLabel, restaurantDisplayName } from "@/lib/catalog-labels";
 import dynamic from "next/dynamic";
 import {
   Suspense,
@@ -42,7 +42,7 @@ import {
   BookmarkSimple,
 } from "@phosphor-icons/react";
 import type { LngLatBounds } from "maplibre-gl";
-import { RestaurantSidebarCard, RestaurantFacts, Modal } from "@/components/primitives";
+import { VenueTags, RestaurantSidebarCard, RestaurantFacts, Modal } from "@/components/primitives";
 import {
   origins,
   money,
@@ -71,12 +71,64 @@ const categories = [
   { name: "Ăn chay", icon: Leaf },
   { name: "Đồ uống", icon: Coffee },
 ];
+// The rehearsal script prefixes a dish name to a fixture review. Leave user text intact.
+function rehearsalReview(body: string, t: Translate) {
+  const separator = " · ";
+  const index = body.lastIndexOf(separator);
+  if (index < 0) return t(body);
+  const start = index + separator.length;
+  return body.slice(0, start) + t(body.slice(start));
+}
+
+function ReviewCard({ item, rehearsal }: {
+  item: PublicReview | SampleRestaurantReview;
+  rehearsal: boolean;
+}) {
+  const { t, locale } = useLanguage();
+  const fixture = "image" in item;
+  const author = item.author ?? t("口コミ例");
+  const image = fixture ? item.image
+    : "/api/review-photos/" + item.id + "?v=" + encodeURIComponent(item.createdAt);
+  const body = fixture ? [item.dish, t(item.body)].filter(Boolean).join(" · ")
+    : rehearsal ? rehearsalReview(item.body, t) : item.body;
+
+  return (
+    <article>
+      <div>
+        <strong>{author}</strong>
+        <span><Star size={14} weight="fill" />{Number(item.rating).toFixed(1)}</span>
+      </div>
+      {!fixture && !rehearsal && item.verified && (
+        <small className="verified-review">{t("✓ HUSTメール認証済み")}</small>
+      )}
+      {item.taste && (
+        <p>{t("味")} {item.taste}{t("/5 · 量")} {item.portion}{t("/5 · 価格")} {item.value}/5</p>
+      )}
+      {body && <p>{body}</p>}
+      {item.hasPhoto !== false && image && (
+        <img loading="lazy" decoding="async" className="review-photo" alt={t("口コミ写真：") + author} src={image} />
+      )}
+      <small>
+        {item.createdAt && new Date(item.createdAt).toLocaleDateString(locale, { timeZone: "Asia/Ho_Chi_Minh" })}
+        {(fixture || rehearsal) && item.author && <> · {t("口コミ例")}</>}
+      </small>
+    </article>
+  );
+}
+
 export function FoodMap({ restaurants: initialRestaurants }: { restaurants: Restaurant[] }) {
-  const [restaurants,setRestaurants] = useState(initialRestaurants);
+  const { t, language, locale, catalogLabel, restaurantDisplayName } = useLanguage();
+  const [catalog,setRestaurants] = useState(initialRestaurants);
+  // Use the same names for search, filter previews, and the detail view.
+  const restaurants = useMemo(() => language === "ja" ? catalog : catalog.map(row => ({
+    ...row,
+    reason: t(row.reason),
+    menu: row.menu.map(item => ({ ...item, name: t(item.name) })),
+  })), [catalog, language, t]);
   // Match public_crowd even when the next catalog refresh fails.
   useEffect(() => {
     const expiry = (r: Restaurant) => Date.parse(r.crowdAt ?? "") + 2 * 60 * 60 * 1000;
-    const deadlines = restaurants.filter(r => r.crowd && r.dataSource !== "sample")
+    const deadlines = catalog.filter(r => r.crowd && r.dataSource !== "sample")
       .map(r => expiry(r) || 0);
     if (!deadlines.length) return;
     const delay = Math.max(0, Math.min(...deadlines) - Date.now());
@@ -89,7 +141,7 @@ export function FoodMap({ restaurants: initialRestaurants }: { restaurants: Rest
       ));
     }, Math.min(delay, 2147483647));
     return () => window.clearTimeout(timer);
-  }, [restaurants]);
+  }, [catalog]);
   const [account,setAccount] = useState<AccountState>(guestAccount);
   const [accountReady,setAccountReady] = useState(false);
   const [mutationBusy,setMutationBusy] = useState(false);
@@ -98,7 +150,8 @@ export function FoodMap({ restaurants: initialRestaurants }: { restaurants: Rest
   const listScroll = useRef(0);
   const saved=account.saved, plan=account.plan, reviews=account.reviews, signedIn=Boolean(account.user);
   const setPlan=(next:AccountState['plan'])=>setAccount(previous=>({...previous,plan:next}));
-  const location = useUserLocation();
+  const classMode = restaurants.some(row => row.sample?.itss);
+  const location = useUserLocation(classMode || initialRestaurants[0]?.dataSource === "rehearsal");
   const [mapReady, setMapReady] = useState(false);
   const { query, setQuery, category, setCategory, view, setView, sort, setSort,
     filters, setFilters, origin, returnOrigin, setReturnOrigin,
@@ -120,7 +173,7 @@ export function FoodMap({ restaurants: initialRestaurants }: { restaurants: Rest
   useEffect(()=>{
     if(!selected||!detailOpen)return;
     let active=true;setPublicReviews(null);setSampleReviews([]);setReviewError('');
-    accountRequest<{data:NonNullable<typeof publicReviews>;samples?:typeof sampleReviews}>('restaurants/'+encodeURIComponent(selected)+'/reviews').then(result=>{if(active){setPublicReviews(result.data);setSampleReviews(result.samples ?? []);}}).catch(()=>{if(active){setPublicReviews([]);setReviewError('口コミを読み込めません。');}});
+    accountRequest<{data:NonNullable<typeof publicReviews>;samples?:typeof sampleReviews}>('restaurants/'+encodeURIComponent(selected)+'/reviews').then(result=>{if(active){setPublicReviews(result.data);setSampleReviews(result.samples ?? []);}}).catch(()=>{if(active){setPublicReviews([]);setReviewError(t("口コミを読み込めません。"));}});
     return()=>{active=false;};
   },[selected,detailOpen,account.reviews]);
   async function showWalkingRoute(destination: Restaurant) {
@@ -133,7 +186,7 @@ export function FoodMap({ restaurants: initialRestaurants }: { restaurants: Rest
       setDetailOpen(false);
       document.getElementById("discovery-map")?.scrollIntoView({ block: "nearest" });
     } catch (error) {
-      notify(error instanceof Error ? error.message : "徒歩ルートを検索できません。");
+      notify(error instanceof Error ? error.message : t("徒歩ルートを検索できません。"));
     } finally {
       setRouting(false);
     }
@@ -235,17 +288,18 @@ export function FoodMap({ restaurants: initialRestaurants }: { restaurants: Rest
     const remaining = plan.expires - Date.now();
     if (remaining <= 0) {
       setPlan(null);
-      notify("予定の期限が切れました。");
+      notify(t("予定の期限が切れました。"));
       return;
     }
     const timer = setTimeout(() => {
       setPlan(null);
-      notify("予定の期限が切れました。");
+      notify(t("予定の期限が切れました。"));
     }, remaining);
     return () => clearTimeout(timer);
-  }, [plan, notify]);
+  }, [plan, notify, t]);
   const current = restaurants.find((r) => r.id === selected) ?? null;
-  const phone = current?.phone?.replace(/[ .()-]/g, "");
+  const contact = current?.phone || (current?.sample?.itss ? current.sample.phone : undefined);
+  const phone = contact?.replace(/[ .()-]/g, "");
   const canCall = phone && /^\+?\d{8,15}$/.test(phone);
   const alternatives=current&&(current.crowd==='Đông'||current.open===false)
     ?selectDiscoveryRestaurants(restaurants,{...queryState,category:'Tất cả',view:'explore',query:'',sort:'fast',filters:{...filters,open:true}},{position:location.coordinate})
@@ -286,10 +340,10 @@ export function FoodMap({ restaurants: initialRestaurants }: { restaurants: Rest
     setSelected(id);
   }
   async function saveRestaurant(id:string) {
-    if(!accountReady){notify('ログインを確認中です。');return;}
+    if(!accountReady){notify(t("ログインを確認中です。"));return;}
     if(!signedIn){setAccountOpen(true);return;}
     const removing=saved.includes(id);
-    if(await mutate('me/saved/'+encodeURIComponent(id),removing?'DELETE':'PUT'))notify(removing?'保存を解除しました。':'店舗を保存しました。');
+    if(await mutate('me/saved/'+encodeURIComponent(id),removing?'DELETE':'PUT'))notify(removing?t("保存を解除しました。"):t("店舗を保存しました。"));
   }
   function reset() {
     setQuery("");
@@ -310,10 +364,10 @@ export function FoodMap({ restaurants: initialRestaurants }: { restaurants: Rest
   async function confirmPlan(event: React.FormEvent) {
     event.preventDefault();if(!current||mutationBusy)return;setPlanError('');
     const ok=await mutate('me/plan','PUT',{restaurantId:current.id,arrival:new Date(Date.now()+Number(arrival)*60000).toISOString(),people});
-    if(ok){setPlanOpen(false);notify('予定を保存しました。');}
-    else setPlanError('予定を保存できません。営業時間と既存の予定を確認してください。');
+    if(ok){setPlanOpen(false);notify(t("予定を保存しました。"));}
+    else setPlanError(t("予定を保存できません。営業時間と既存の予定を確認してください。"));
   }
-  async function cancelPlan(){if(await mutate('me/plan','DELETE'))notify('予定を取り消しました。');}
+  async function cancelPlan(){if(await mutate('me/plan','DELETE'))notify(t("予定を取り消しました。"));}
   const activeCount = getActiveFilterCount(filters) + Number(category !== "Tất cả") + Number(Boolean(bounds));
   const draftCount = selectDiscoveryRestaurants(restaurants, { ...queryState, filters: draft, returnOrigin: draftReturnOrigin }, { savedIds: saved, bounds, position: location.coordinate }).length;
   function clearFilters() {
@@ -328,40 +382,40 @@ export function FoodMap({ restaurants: initialRestaurants }: { restaurants: Rest
     >
       <div className={`app-shell ${mobileMapOpen ? "mobile-map-open" : ""}`} data-view={view}>
         <a href="#results" className="skip-link">
-          店舗一覧へ
+          {t("店舗一覧へ")}
         </a>
         <DiscoveryHeader view={view} savedCount={saved.length} planCount={plan ? 1 : 0}
           onNavigate={navigate} signedIn={signedIn}
           userName={account.user?.name} onSettings={() => setSettingsOpen(true)} onAccount={() => setAccountOpen(true)} />
-        <main className="workspace" aria-label="店舗を探す">
+        <main className="workspace" aria-label={t("店舗を探す")}>
           <aside
             className="discovery-panel"
-            aria-label="店舗検索"
+            aria-label={t("店舗検索")}
             tabIndex={0}
           >
             <div className="discovery-controls">
             <div className="discovery-intro">
-              <div className="eyebrow">HUST周辺</div>
+              <div className="eyebrow">{t("HUST周辺")}</div>
               <h1>
                 {view === "saved"
-                  ? "保存済みの店舗"
+                  ? t("保存済みの店舗")
                   : view === "plans"
-                    ? "食事の予定"
-                    : "飲食店を探す"}
+                    ? t("食事の予定")
+                    : t("飲食店を探す")}
               </h1>
             </div>
             {view !== "plans" ? (
               <>
-                <label className="mobile-search-label" htmlFor="discovery-search">店名・料理名で検索</label>
+                <label className="mobile-search-label" htmlFor="discovery-search">{t("店名・料理名で検索")}</label>
                 <div className="search-box">
                   <MagnifyingGlass size={21} />
                   <input
                     name="search"
                     id="discovery-search"
                     enterKeyHint="search"
-                    aria-label="店名・料理名で検索"
+                    aria-label={t("店名・料理名で検索")}
                     autoComplete="off"
-                    placeholder="店名・料理名"
+                    placeholder={t("店名・料理名")}
                     value={query}
                     onChange={(e) => { setQuery(e.target.value); setBounds(null); }}
                   onKeyDown={event => { if (event.key === 'Enter' && matchMedia(PHONE_QUERY).matches) event.currentTarget.blur(); }}
@@ -369,7 +423,7 @@ export function FoodMap({ restaurants: initialRestaurants }: { restaurants: Rest
                   {query ? (
                     <button
                       className="icon-button"
-                      aria-label="検索をクリア"
+                      aria-label={t("検索をクリア")}
                       onClick={() => setQuery("")}
                     >
                       <X size={18} />
@@ -378,7 +432,7 @@ export function FoodMap({ restaurants: initialRestaurants }: { restaurants: Rest
                 </div>
                 <div className="quick-filters">
                   <button className={filters.budget < defaults.budget ? "chip budget-filter selected" : "chip budget-filter"}
-                    aria-label="予算を選択" onClick={() => { setDraft(filters); setDraftReturnOrigin(returnOrigin); setFilterOpen(true); }}>
+                    aria-label={t("予算を選択")} onClick={() => { setDraft(filters); setDraftReturnOrigin(returnOrigin); setFilterOpen(true); }}>
                     <Wallet size={16} />≤ {filters.budget / 1000}k
                   </button>
                   <button
@@ -392,11 +446,11 @@ export function FoodMap({ restaurants: initialRestaurants }: { restaurants: Rest
                     }
                   >
                     <PersonSimpleWalk size={16} />
-                    {filters.walk ? `≤ ${filters.walk}分` : "徒歩"}
+                    {filters.walk ? t("≤ {0}分", filters.walk) : t("徒歩")}
                   </button>
                   <button
                     className="chip filter-trigger"
-                    aria-label="絞り込みを開く"
+                    aria-label={t("絞り込みを開く")}
                     onClick={() => {
                       setDraft(filters);
                       setDraftReturnOrigin(returnOrigin);
@@ -404,7 +458,7 @@ export function FoodMap({ restaurants: initialRestaurants }: { restaurants: Rest
                     }}
                   >
                     <SlidersHorizontal size={17} />
-                    <span className="desktop-filter-label">{activeCount > 0 ? activeCount : "絞り込み"}</span><span className="mobile-filter-label">絞り込み{activeCount>0?` (${activeCount})`:''}</span>
+                    <span className="desktop-filter-label">{activeCount > 0 ? activeCount : t("絞り込み")}</span><span className="mobile-filter-label">{t("絞り込み")}{activeCount>0?` (${activeCount})`:''}</span>
                   </button>
                   <button
                     className={
@@ -418,37 +472,37 @@ export function FoodMap({ restaurants: initialRestaurants }: { restaurants: Rest
                     }
                   >
                     <span className="status-dot" />
-                    営業中
+                    {t("営業中")}
                   </button>
-                  <button type="button" className="primary-button mobile-map-action" aria-label="地図を表示" onClick={openMobileMap}>
-                    <MapPin size={16} aria-hidden="true" /> 地図
+                  <button type="button" className="primary-button mobile-map-action" aria-label={t("地図を表示")} onClick={openMobileMap}>
+                    <MapPin size={16} aria-hidden="true" /> {t("地図")}
                   </button>
-                  <button className="chip clear-filters" aria-label="絞り込み条件をクリア" title="絞り込み条件をクリア" disabled={activeCount === 0} onClick={clearFilters}><Trash size={17} /></button>
+                  <button className="chip clear-filters" aria-label={t("絞り込み条件をクリア")} title={t("絞り込み条件をクリア")} disabled={activeCount === 0} onClick={clearFilters}><Trash size={17} /></button>
                 </div>
             <div className="time-budget">
               <span className="time-budget-icon">
                 <Clock size={20} />
               </span>
               <div>
-                <strong>食事に使える時間</strong>
-                <span>往復・待ち時間・食事込み</span>
+                <strong>{t("食事に使える時間")}</strong>
+                <span>{t("往復・待ち時間・食事込み")}</span>
               </div>
               <select
                 name="availableTime"
-                aria-label="食事に使える時間"
+                aria-label={t("食事に使える時間")}
                 value={filters.available}
                 onChange={(e) =>
                   setFilters({ ...filters, available: Number(e.target.value) })
                 }
               >
-                <option value={0}>指定なし</option>
-                <option value={30}>30分</option>
-                <option value={45}>45分</option>
-                <option value={60}>60分</option>
-                <option value={90}>90分</option>
+                <option value={0}>{t("指定なし")}</option>
+                <option value={30}>{t("30分")}</option>
+                <option value={45}>{t("45分")}</option>
+                <option value={60}>{t("60分")}</option>
+                <option value={90}>{t("90分")}</option>
               </select>
             </div>
-                <div className="category-list" aria-label="ジャンル">
+                <div className="category-list" aria-label={t("ジャンル")}>
                   {categories.map((c) => (
                     <button
                       key={catalogLabel(c.name)}
@@ -465,35 +519,32 @@ export function FoodMap({ restaurants: initialRestaurants }: { restaurants: Rest
                 </div>
                 <div className="results-heading">
                   <div>
-                    <strong role="status" aria-live="polite" aria-atomic="true">{results.length}件{bounds ? "（地図内）" : ""}</strong>
-                    <span>{location.coordinate ? "現在地からの目安" : "HUST周辺"}</span>
+                    <strong role="status" aria-live="polite" aria-atomic="true">{results.length}{t("件")}{bounds ? t("（地図内）") : ""}</strong>
+                    <span>{location.coordinate ? t("現在地からの目安") : t("HUST周辺")}</span>
                   </div>
                   <select
                     name="sort"
-                    aria-label="並び替え"
+                    aria-label={t("並び替え")}
                     value={sort}
                     onChange={(e) => setSort(e.target.value)}
                   >
-                    <option value="match">おすすめ順</option>
-                    <option value="rating">評価順</option>
-                    <option value="price">価格の安い順</option>
-                    <option value="walk">近い順</option>
-                    <option value="fast">所要時間順</option>
+                    <option value="match">{t("おすすめ順")}</option>
+                    <option value="rating">{t("評価順")}</option>
+                    <option value="price">{t("価格の安い順")}</option>
+                    <option value="walk">{t("近い順")}</option>
+                    <option value="fast">{t("所要時間順")}</option>
                   </select>
                 </div>
               </>
             ) : null}
             </div>
             <div className="results-list" id="results" tabIndex={-1}>
-              {restaurants.some(r => r.dataSource === "sample") && (
-                <p className="helper" role="status">サンプルデータ</p>
-              )}
               {view === "plans" ? (
                 <div className="plan-panel">
                   {plan && plannedRestaurant ? (
                     <>
                       <span className="soft-badge">
-                        来店予定
+                        {t("来店予定")}
                       </span>
                       <h2>{restaurantDisplayName(plannedRestaurant.name)}</h2>
                       <Image
@@ -501,12 +552,12 @@ export function FoodMap({ restaurants: initialRestaurants }: { restaurants: Rest
                         width={340}
                         height={170}
                         sizes="400px"
-                        alt="店舗写真"
+                        alt={t("店舗写真")}
                       />
                       <p>
                         <Clock size={17} />
-                        予定：{" "}
-                        {new Intl.DateTimeFormat("ja-JP", {
+                        {t("予定：")}{" "}
+                        {new Intl.DateTimeFormat(locale, {
                           hour: "2-digit",
                           minute: "2-digit",
                           timeZone: "Asia/Ho_Chi_Minh",
@@ -514,20 +565,20 @@ export function FoodMap({ restaurants: initialRestaurants }: { restaurants: Rest
                       </p>
                       <p>
                         <Users size={17} />
-                        {plan.people}人 ·{" "}
-                        {plan.status === "arrived" ? "来店済み" : "来店予定"}
+                        {plan.people}{t("人 ·")}{" "}
+                        {plan.status === "arrived" ? t("来店済み") : t("来店予定")}
                       </p>
                       <button
                         className="primary-button"
                         disabled={plan.status === "arrived" || mutationBusy}
                         onClick={() => {
-                          void mutate('me/plan/checkin','POST').then(ok=>{if(ok)notify('来店を記録しました。');});
+                          void mutate('me/plan/checkin','POST').then(ok=>{if(ok)notify(t("来店を記録しました。"));});
                         }}
                       >
                         <Check />{" "}
                         {plan.status === "arrived"
-                          ? "来店済み"
-                          : "来店を記録"}
+                          ? t("来店済み")
+                          : t("来店を記録")}
                       </button>
                       <button
                         className="secondary-button"
@@ -539,27 +590,27 @@ export function FoodMap({ restaurants: initialRestaurants }: { restaurants: Rest
                           setPlanOpen(true);
                         }}
                       >
-                        予定を編集
+                        {t("予定を編集")}
                       </button>
                       <button className="text-button" onClick={cancelPlan}>
-                        予定を取り消す
+                        {t("予定を取り消す")}
                       </button>
                       <p className="helper">
-                        来店予定（予約不可）
+                        {t("来店予定（予約不可）")}
 
                       </p>
                     </>
                   ) : (
                     <Empty
                       icon={<CalendarBlank size={35} />}
-                      title="予定はありません"
-                      text="店舗詳細から予定を登録"
+                      title={t("予定はありません")}
+                      text={t("店舗詳細から予定を登録")}
                       action={
                         <button
                           className="primary-button"
                           onClick={() => setView("explore")}
                         >
-                          店舗を探す
+                          {t("店舗を探す")}
                           <ArrowRight />
                         </button>
                       }
@@ -584,7 +635,7 @@ export function FoodMap({ restaurants: initialRestaurants }: { restaurants: Rest
                     onHover={setHovered}
                     onSelect={() => {
                       selectRestaurant(r.id);
-                      if (matchMedia(PHONE_QUERY).matches) {
+                      if (matchMedia(PHONE_QUERY).matches || matchMedia("(pointer: coarse)").matches) {
                         setDetailOpen(true);
                       }
                     }}
@@ -602,8 +653,8 @@ export function FoodMap({ restaurants: initialRestaurants }: { restaurants: Rest
                   }
                   title={
                     view === "saved" && !saved.length
-                      ? "保存済みの店舗はありません"
-                      : "条件に合う店舗がありません"
+                      ? t("保存済みの店舗はありません")
+                      : t("条件に合う店舗がありません")
                   }
                   text={
                     view === "saved" && !saved.length
@@ -619,7 +670,7 @@ export function FoodMap({ restaurants: initialRestaurants }: { restaurants: Rest
                       }}
                     >
                       {" "}
-                      {view === "saved" ? "店舗を探す" : "条件をクリア"}
+                      {view === "saved" ? t("店舗を探す") : t("条件をクリア")}
                     </button>
                   }
                 />
@@ -627,19 +678,19 @@ export function FoodMap({ restaurants: initialRestaurants }: { restaurants: Rest
             </div>
           </aside>
           <div className="map-workspace" id="discovery-map">
-            <div className="mobile-map-toolbar"><button className="secondary-button" onClick={closeMobileMap}><ArrowRight size={18} style={{transform:'rotate(180deg)'}}/>一覧</button><button className="secondary-button" onClick={()=>{setDraft(filters);setDraftReturnOrigin(returnOrigin);setFilterOpen(true);}}><SlidersHorizontal size={18}/>絞り込み</button>{current&&<button className="primary-button" onClick={()=>setDetailOpen(true)}>店舗詳細</button>}</div>
+            <div className="mobile-map-toolbar"><button className="secondary-button" onClick={closeMobileMap}><ArrowRight size={18} style={{transform:'rotate(180deg)'}}/>{t("一覧")}</button><button className="secondary-button" onClick={()=>{setDraft(filters);setDraftReturnOrigin(returnOrigin);setFilterOpen(true);}}><SlidersHorizontal size={18}/>{t("絞り込み")}</button>{current&&<button className="primary-button" onClick={()=>setDetailOpen(true)}>{t("店舗詳細")}</button>}</div>
             {walkingRoute && <div className="route-summary">
-              <div role="status"><strong>徒歩ルート</strong><br />
-                {walkingRoute.metres} m · 約{Math.max(1, Math.ceil(walkingRoute.metres / 80))}分<br />
+              <div role="status"><strong>{t("徒歩ルート")}</strong><br />
+                {walkingRoute.metres} {t("m · 約")}{Math.max(1, Math.ceil(walkingRoute.metres / 80))}{t("分")}<br />
                 <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap</a>
               </div>
-              <button className="icon-button" aria-label="ルートを非表示" onClick={() => setWalkingRoute(null)}><X size={18} /></button>
+              <button className="icon-button" aria-label={t("ルートを非表示")} onClick={() => setWalkingRoute(null)}><X size={18} /></button>
             </div>}
             {mapReady ? (
               <Suspense
                 fallback={
                   <div className="map-region map-loading" role="status">
-                    地図を読み込み中…
+                    {t("地図を読み込み中…")}
                   </div>
                 }
               >
@@ -680,7 +731,7 @@ export function FoodMap({ restaurants: initialRestaurants }: { restaurants: Rest
               </Suspense>
             ) : (
               <div className="map-region map-loading" role="status">
-                地図を準備中…
+                {t("地図を準備中…")}
               </div>
             )}
 
@@ -691,16 +742,17 @@ export function FoodMap({ restaurants: initialRestaurants }: { restaurants: Rest
                   <MapPin size={23} />
                 </span>
                 <div>
-                  <strong>店舗を選択</strong>
+                  <strong>{t("店舗を選択")}</strong>
                 </div>
               </div>
             ) : null}
           </div>
         </main>
-        <Modal title="設定" open={settingsOpen} onOpenChange={setSettingsOpen}>
+        <Modal title={t("設定")} open={settingsOpen} onOpenChange={setSettingsOpen}>
           <div className="appearance-settings">
+            <LanguagePicker />
             <fieldset>
-              <legend>地図の配色</legend>
+              <legend>{t("地図の配色")}</legend>
               <div className="map-theme-options">
                 {(["light", "dark"] as const).map(theme => (
                   <label key={theme} data-preview={theme}>
@@ -708,7 +760,7 @@ export function FoodMap({ restaurants: initialRestaurants }: { restaurants: Rest
                       setMapTheme(theme);
                       try { localStorage.setItem("hust-foodmap:map-theme", theme); } catch {}
                     }} />
-                    <span>{theme === "light" ? "ライト" : "ダーク"}</span>
+                    <span>{theme === "light" ? t("ライト") : t("ダーク")}</span>
                   </label>
                 ))}
               </div>
@@ -719,12 +771,12 @@ export function FoodMap({ restaurants: initialRestaurants }: { restaurants: Rest
                 setDark(enabled);
                 try { localStorage.setItem("hust-foodmap:app-theme", enabled ? "dark" : "light"); } catch {}
               }} />
-              ダークモード
+              {t("ダークモード")}
             </label>
           </div>
         </Modal>
         <Modal
-          title="絞り込み"
+          title={t("絞り込み")}
 
           open={filterOpen}
           onOpenChange={setFilterOpen}
@@ -739,7 +791,7 @@ export function FoodMap({ restaurants: initialRestaurants }: { restaurants: Rest
             }}
           >
             <label>
-              予算上限 <strong>{money(draft.budget)}</strong>
+              {t("予算上限")} <strong>{money(draft.budget, locale)}</strong>
               <input
                 type="range"
                 name="budget"
@@ -756,12 +808,12 @@ export function FoodMap({ restaurants: initialRestaurants }: { restaurants: Rest
                 <span>100k</span>
               </span>
             </label>
-            <div className="budget-presets" aria-label="予算の候補">
+            <div className="budget-presets" aria-label={t("予算の候補")}>
               {[30000, 50000, 70000, 100000].map(value => <button key={value} type="button" className={draft.budget === value ? "chip selected" : "chip"} aria-pressed={draft.budget === value} onClick={() => setDraft({ ...draft, budget: value })}>≤ {value / 1000}k</button>)}
             </div>
             <div className="form-grid">
               <label>
-                徒歩時間の上限
+                {t("徒歩時間の上限")}
                 <select
                   name="walkingTime"
                   value={draft.walk}
@@ -769,14 +821,14 @@ export function FoodMap({ restaurants: initialRestaurants }: { restaurants: Rest
                     setDraft({ ...draft, walk: Number(e.target.value) })
                   }
                 >
-                  <option value={0}>指定なし</option>
-                  <option value={5}>5分</option>
-                  <option value={10}>10分</option>
-                  <option value={15}>15分</option>
+                  <option value={0}>{t("指定なし")}</option>
+                  <option value={5}>{t("5分")}</option>
+                  <option value={10}>{t("10分")}</option>
+                  <option value={15}>{t("15分")}</option>
                 </select>
               </label>
               <label>
-                合計所要時間
+                {t("合計所要時間")}
                 <select
                   name="mealTime"
                   value={draft.available}
@@ -786,13 +838,13 @@ export function FoodMap({ restaurants: initialRestaurants }: { restaurants: Rest
                 >
                   {[0, 30, 45, 60, 90].map((n) => (
                     <option value={n} key={n}>
-                      {n === 0 ? "指定なし" : `${n}分`}
+                      {n === 0 ? t("指定なし") : t("{0}分", n)}
                     </option>
                   ))}
                 </select>
               </label>
               <label>
-                評価
+                {t("評価")}
                 <select
                   name="minimumRating"
                   value={draft.rating}
@@ -800,13 +852,13 @@ export function FoodMap({ restaurants: initialRestaurants }: { restaurants: Rest
                     setDraft({ ...draft, rating: Number(e.target.value) })
                   }
                 >
-                  <option value={0}>すべて</option>
-                  <option value={4.5}>★4.5以上</option>
-                  <option value={4.7}>★4.7以上</option>
+                  <option value={0}>{t("すべて")}</option>
+                  <option value={4.5}>{t("★4.5以上")}</option>
+                  <option value={4.7}>{t("★4.7以上")}</option>
                 </select>
               </label>
               <label>
-                設備・サービス
+                {t("設備・サービス")}
                 <select
                   name="amenity"
                   value={draft.amenity}
@@ -814,7 +866,7 @@ export function FoodMap({ restaurants: initialRestaurants }: { restaurants: Rest
                     setDraft({ ...draft, amenity: e.target.value })
                   }
                 >
-                  <option value="">すべて</option>
+                  <option value="">{t("すべて")}</option>
                   {["Điều hòa", "Chỗ để xe", "Mang về"].map((a) => (
                     <option key={a} value={a}>{catalogLabel(a)}</option>
                   ))}
@@ -822,7 +874,7 @@ export function FoodMap({ restaurants: initialRestaurants }: { restaurants: Rest
               </label>
             </div>
             <label>
-              帰着地
+              {t("帰着地")}
               <select
                 name="returnOrigin"
                 value={draftReturnOrigin}
@@ -830,7 +882,7 @@ export function FoodMap({ restaurants: initialRestaurants }: { restaurants: Rest
               >
                 {origins.map((o, i) => (
                   <option key={o.name} value={i}>
-                    {o.name}
+                    {t(o.name)}
                   </option>
                 ))}
               </select>
@@ -841,7 +893,7 @@ export function FoodMap({ restaurants: initialRestaurants }: { restaurants: Rest
                 checked={draft.open}
                 onChange={(e) => setDraft({ ...draft, open: e.target.checked })}
               />
-              営業中のみ
+              {t("営業中のみ")}
             </label>
             <label className="check-label">
               <input
@@ -852,7 +904,7 @@ export function FoodMap({ restaurants: initialRestaurants }: { restaurants: Rest
                   setDraft({ ...draft, quiet: e.target.checked })
                 }
               />
-              空いている店舗のみ
+              {t("空いている店舗のみ")}
             </label>
             <div className="modal-actions">
               <button
@@ -860,17 +912,17 @@ export function FoodMap({ restaurants: initialRestaurants }: { restaurants: Rest
                 className="secondary-button"
                 onClick={() => { setDraft({ ...defaults }); setDraftReturnOrigin(0); }}
               >
-                リセット
+                {t("リセット")}
               </button>
               <button className="primary-button" type="submit">
-                {draftCount}件を表示
+                {draftCount}{t("件を表示")}
                 <Check size={18} />
               </button>
             </div>
           </form>
         </Modal>
         <Modal
-          title={current ? restaurantDisplayName(current.name) : "店舗詳細"}
+          title={current ? restaurantDisplayName(current.name) : t("店舗詳細")}
 
           open={detailOpen}
           onOpenChange={setDetailOpen}
@@ -883,16 +935,16 @@ export function FoodMap({ restaurants: initialRestaurants }: { restaurants: Rest
                 width={480}
                 height={210}
                 sizes="480px"
-                alt="店舗写真"
+                alt={t("店舗写真")}
               />
               <div className="mobile-restaurant-actions">
                 <button type="button" className="primary-button" disabled={routing}
                   onClick={() => void showWalkingRoute(current)}>
-                  <NavigationArrow size={17} aria-hidden="true" /> {routing ? "ルートを検索中…" : "ルート"}
+                  <NavigationArrow size={17} aria-hidden="true" /> {routing ? t("ルートを検索中…") : t("ルート")}
                 </button>
                 <button type="button" className="secondary-button" aria-pressed={saved.includes(current.id)}
                   onClick={() => void saveRestaurant(current.id)}>
-                  <Heart size={17} aria-hidden="true" /> {saved.includes(current.id) ? "保存済み" : "店舗を保存"}
+                  <Heart size={17} aria-hidden="true" /> {saved.includes(current.id) ? t("保存済み") : t("店舗を保存")}
                 </button>
               </div>
               <RestaurantFacts
@@ -903,93 +955,77 @@ export function FoodMap({ restaurants: initialRestaurants }: { restaurants: Rest
                 {current.address}
               </p>
               <div className="venue-contact">
-                <span>電話番号 · {canCall ? current.phone
-                  : current.sample?.phone ? `${current.sample.phone} (サンプル)` : "未登録"}</span>
+                <span>{t("電話番号 ·")} {canCall && current.phone ? current.phone
+                  : current.sample?.phone ? t("{0} (サンプル)", current.sample.phone) : t("未登録")}</span>
                 {canCall && <a className="primary-button" href={`tel:${phone}`}>
-                  <Phone size={17} aria-hidden="true" /> 電話する
+                  <Phone size={17} aria-hidden="true" /> {t("電話する")}
                 </a>}
               </div>
-              <p className="helper">営業時間 · {current.hours?.length
+              <p className="helper">{t("営業時間 ·")} {current.hours?.length
                 ? current.hours.map(h=>h.map(t=>t.slice(0,5)).join('–')).join(', ')
                 : current.sample?.hours?.length
-                  ? `${current.sample.hours.map(pair => pair.join("–")).join(", ")} (営業時間例)`
-                  : '未登録'}</p>
+                  ? t("{0} (営業時間例)", current.sample.hours.map(pair => pair.join("–")).join(", "))
+                  : t("未登録")}</p>
               <div className="detail-status">
                 <span className="soft-badge">
-                  {current.open == null ? "営業時間未登録" : current.open ? "営業時間内" : "営業時間外"}
-                </span>
-                <span>
-                  {current.crowd
-                    ? `混雑：${catalogLabel(current.crowd)}`
-                    : "混雑情報なし"}
+                  {current.open == null ? t("営業時間未登録") : current.open ? t("営業時間内") : t("営業時間外")}
                 </span>
               </div>
-              {current.crowdAt&&<p className="helper">{current.staff?'店舗':'利用者'} · 更新：{new Date(current.crowdAt).toLocaleTimeString('ja-JP',{timeZone:'Asia/Ho_Chi_Minh',hour:'2-digit',minute:'2-digit'})}</p>}
+              <VenueTags restaurant={current} />
+              {current.crowdAt&&<p className="helper">{current.sample?.crowd ? t("混雑例") : current.staff ? t("店舗") : t("利用者")} {t("· 更新：")}{new Date(current.crowdAt).toLocaleTimeString(locale,{timeZone:'Asia/Ho_Chi_Minh',hour:'2-digit',minute:'2-digit'})}</p>}
               {alternatives&&<section className="alternatives">
-                <h3>ほかの候補</h3>
+                <h3>{t("ほかの候補")}</h3>
                 {alternatives.length?alternatives.map(r=><button key={r.id} type="button" onClick={e=>{
                   e.currentTarget.closest('.restaurant-detail')?.scrollIntoView({block:'start'});selectRestaurant(r.id);
-                }}><strong>{restaurantDisplayName(r.name)}</strong><small>{money(r.price)}〜 · ~{totalTime(r)}分 · {catalogLabel(r.crowd ?? '')}</small></button>):
-                <p className="helper">条件に合う候補はありません。</p>}
+                }}><strong>{restaurantDisplayName(r.name)}</strong><small>{t("{0}〜", money(r.price, locale))} · ~{totalTime(r)}{t("分 ·")} {catalogLabel(r.crowd ?? '')}</small></button>):
+                <p className="helper">{t("条件に合う候補はありません。")}</p>}
               </section>}
               <div className="meal-summary">
                 <strong>
                   <Clock size={19} />
-                  {totalTime(current)}分（合計）
+                  {totalTime(current)}{t("分（合計）")}
                 </strong>
                 <p>
-                  行き{originWalk(current)}分{current.wait>0?' · 待ち'+current.wait+'分':''} · 食事15分 · 帰り{" "}
+                  {t("行き")}{originWalk(current)}{t("分")}{current.wait>0?t(" · 待ち")+current.wait+t("分"):''} {t("· 食事15分 · 帰り")}{" "}
                   {getWalkingMinutes(current,returnOrigin)}
-                  分 · 予備5分
+                  {t("分 · 予備5分")}
                 </p>
-                <small>{current.wait>0?'':'待ち時間は含みません。'}</small>
+                <small>{current.wait>0?'':t("待ち時間は含みません。")}</small>
               </div>
               {current.reason&&<p className="helper">{current.reason}</p>}
-              {current.menu.length>0&&<h3>メニュー</h3>}
-              {!current.menu.length&&!current.reason&&<p className="helper">メニュー未登録</p>}
+              {current.menu.length>0&&<h3>{t("メニュー")}</h3>}
+              {!current.menu.length&&!current.reason&&<p className="helper">{t("メニュー未登録")}</p>}
               <div className="menu-list">
                 {current.menu.map((d) => (
                   <div key={d.name}>
                     <span>{d.name}</span>
-                    <strong>{money(d.price)}</strong>
+                    <strong>{money(d.price, locale)}</strong>
                   </div>
-                ))}
-              </div>
-              <div className="amenities">
-                {current.amenities.map((a) => (
-                  <span key={a}>
-                    <Check size={13} />
-                    {catalogLabel(a)}
-                  </span>
                 ))}
               </div>
               <h3>
                 <Users size={18} />
-                {current.plans}人が来店予定
+                {current.plans}{t("人が来店予定")}
               </h3>
-              <h3>学生の口コミ</h3>
+              <h3>{t("学生の口コミ")}</h3>
               {signedIn?<ReviewEditor key={account.user?.id+current.id+':'+(reviews[current.id]?.history.length??0)}
                 saved={reviews[current.id]} busy={mutationBusy} submit={async body=>{
                   const ok=await mutate('me/reviews/'+encodeURIComponent(current.id),'PUT',body);
-                  if(ok)notify('口コミを保存しました。');
+                  if(ok)notify(t("口コミを保存しました。"));
                   return ok;
-                }}/>:<button className="secondary-button" onClick={()=>setAccountOpen(true)}>ログインして投稿</button>}
+                }}/>:<button className="secondary-button" onClick={()=>setAccountOpen(true)}>{t("ログインして投稿")}</button>}
               <div className="public-reviews" aria-live="polite">
-                {publicReviews===null?<p className="helper">口コミを読み込み中…</p>:publicReviews.length?publicReviews.map(item=><article key={item.id}><div><strong>{item.author}</strong><span><Star size={14} weight="fill"/>{Number(item.rating).toFixed(1)}</span></div>{item.verified&&<small className="verified-review">✓ HUSTメール認証済み</small>}
-                  {item.taste&&<p>味 {item.taste}/5 · 量 {item.portion}/5 · 価格 {item.value}/5</p>}
-                  {item.body&&<p>{item.body}</p>}
-                  {item.hasPhoto&&<img loading="lazy" className="review-photo" alt={'口コミ写真：'+item.author} src={'/api/review-photos/'+item.id+'?v='+encodeURIComponent(item.createdAt)}/>}<small>{new Date(item.createdAt).toLocaleDateString('ja-JP')}</small></article>):<p className="helper">口コミはありません。</p>}
-                {reviewError&&<p role="alert" className="form-error">{reviewError}</p>}
+                {publicReviews === null && <p className="helper">{t("口コミを読み込み中…")}</p>}
+                {publicReviews?.length === 0 && !sampleReviews.length && !reviewError && (
+                  <p className="helper">{t("口コミはありません。")}</p>
+                )}
+                {publicReviews && [...publicReviews, ...sampleReviews].map(item => (
+                  <ReviewCard key={item.id} item={item} rehearsal={current.dataSource === "rehearsal"} />
+                ))}
+                {reviewError && <p role="alert" className="form-error">{t(reviewError)}</p>}
               </div>
-              {sampleReviews.length>0&&<section className="public-reviews" aria-labelledby="sample-review-heading">
-                <h3 id="sample-review-heading">口コミ例</h3>
-                {sampleReviews.map(item=><article key={item.id}>
-                  <strong>{item.rating}/5 点</strong><p>{item.body}</p>
-                  <img loading="lazy" decoding="async" className="review-photo" alt="口コミ例の写真" src={item.image} />
-                </article>)}
-              </section>}
-              <h3>混雑状況を報告</h3><p className="helper">店内から報告（有効期限2時間）</p>
-              <div className="crowd-actions">{(['Vắng','Bình thường','Đông'] as const).map(level=><button key={level} className="secondary-button" disabled={mutationBusy} onClick={()=>{if(!signedIn){setAccountOpen(true);return;}void mutate('me/crowd/'+encodeURIComponent(current.id),'PUT',{level}).then(ok=>{if(ok)notify('混雑状況を報告しました：'+catalogLabel(level));});}}>{catalogLabel(level)}</button>)}</div>
+              <h3>{t("混雑状況を報告")}</h3><p className="helper">{t("店内から報告（有効期限2時間）")}</p>
+              <div className="crowd-actions">{(['Vắng','Bình thường','Đông'] as const).map(level=><button key={level} className="secondary-button" disabled={mutationBusy} onClick={()=>{if(!signedIn){setAccountOpen(true);return;}void mutate('me/crowd/'+encodeURIComponent(current.id),'PUT',{level}).then(ok=>{if(ok)notify(t("混雑状況を報告しました：")+catalogLabel(level));});}}>{catalogLabel(level)}</button>)}</div>
               <div className="detail-actions">
                 <button
                   className="secondary-button desktop-save-action"
@@ -999,28 +1035,28 @@ export function FoodMap({ restaurants: initialRestaurants }: { restaurants: Rest
                     size={18}
                     weight={saved.includes(current.id) ? "fill" : "regular"}
                   />
-                  {saved.includes(current.id) ? "保存済み" : "店舗を保存"}
+                  {saved.includes(current.id) ? t("保存済み") : t("店舗を保存")}
                 </button>
                 <button
                   className="primary-button"
                   disabled={!current.open}
                   onClick={startPlan}
                 >
-                  来店予定を登録
+                  {t("来店予定を登録")}
                   <ArrowRight size={18} />
                 </button>
               </div>
               <button className="text-button desktop-walking-action" disabled={routing} onClick={() => void showWalkingRoute(current)}>
                 <NavigationArrow size={17} aria-hidden="true" />
-                {routing ? "ルートを検索中…" : "徒歩ルートを表示"}
+                {routing ? t("ルートを検索中…") : t("徒歩ルートを表示")}
               </button>
-              <p className="helper">出発地：{location.coordinate ? "現在地" : origins[origin].name}.</p>
+              <p className="helper">{t("出発地：")}{location.coordinate ? t("現在地") : t(origins[origin].name)}.</p>
             </div>
           ) : null}
         </Modal>
         <Modal
-          title="来店予定を登録"
-          description="来店予定（予約不可）"
+          title={t("来店予定を登録")}
+          description={t("来店予定（予約不可）")}
           open={planOpen}
           onOpenChange={setPlanOpen}
         >
@@ -1029,24 +1065,24 @@ export function FoodMap({ restaurants: initialRestaurants }: { restaurants: Rest
               <ForkKnife size={24} />
               <div>
                 <strong>{current && restaurantDisplayName(current.name)}</strong>
-                <span>予約不可</span>
+                <span>{t("予約不可")}</span>
               </div>
             </div>
             <label>
-              到着まで
+              {t("到着まで")}
               <select
                 name="arrival"
                 value={arrival}
                 onChange={(e) => setArrival(e.target.value)}
               >
-                <option value="5">5分</option>
-                <option value="15">15分</option>
-                <option value="30">30分</option>
-                <option value="60">60分</option>
+                <option value="5">{t("5分")}</option>
+                <option value="15">{t("15分")}</option>
+                <option value="30">{t("30分")}</option>
+                <option value="60">{t("60分")}</option>
               </select>
             </label>
             <label>
-              人数（本人を含む）
+              {t("人数（本人を含む）")}
               <input
                 type="number"
                 name="partySize"
@@ -1060,23 +1096,23 @@ export function FoodMap({ restaurants: initialRestaurants }: { restaurants: Rest
             </label>
             {planError ? (
               <p className="form-error" role="alert">
-                {planError}
+                {t(planError)}
               </p>
             ) : null}
             <p className="helper">
-              有効な予定は1件。到着予定の60分後または閉店時に失効。
+              {t("有効な予定は1件。到着予定の60分後または閉店時に失効。")}
             </p>
             <button type="submit" className="primary-button" disabled={mutationBusy}>
               {plan?.restaurantId === current?.id
-                ? "予定を更新"
-                : "予定を確定"}
+                ? t("予定を更新")
+                : t("予定を確定")}
               <Check size={18} />
             </button>
           </form>
         </Modal>
-        <Modal title={signedIn?'アカウント':'FoodMapへようこそ'} open={accountOpen} onOpenChange={setAccountOpen}>
-          <AccountPanel state={account} onReport={()=>void refreshCatalog()} onChange={state=>{accountVersion.current++;setAccount(state);setAccountOpen(false);notify(state.user?'ログインしました：'+state.user.name+'!':'ログアウトしました。');}}/>
-          {!signedIn&&<a className="auth-page-link" href="/dang-nhap">ログインページを開く</a>}
+        <Modal title={signedIn?t("アカウント"):t("FoodMapへようこそ")} open={accountOpen} onOpenChange={setAccountOpen}>
+          <AccountPanel state={account} onReport={()=>void refreshCatalog()} onChange={state=>{accountVersion.current++;setAccount(state);setAccountOpen(false);notify(state.user?t("ログインしました：")+state.user.name+'!':t("ログアウトしました。"));}}/>
+          {!signedIn&&<a className="auth-page-link" href="/dang-nhap">{t("ログインページを開く")}</a>}
         </Modal>
         <div
           className={`toast ${toast ? "visible" : ""}`}
@@ -1086,8 +1122,8 @@ export function FoodMap({ restaurants: initialRestaurants }: { restaurants: Rest
           {toast ? (
             <>
               <Info size={19} />
-              <span>{toast}</span>
-              <button aria-label="通知を閉じる" onClick={() => setToast("")}>
+              <span>{t(toast)}</span>
+              <button aria-label={t("通知を閉じる")} onClick={() => setToast("")}>
                 <X size={17} />
               </button>
             </>

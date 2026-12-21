@@ -1,6 +1,6 @@
 'use client';
+import { useLanguage } from "@/lib/language";
 
-import { catalogLabel } from "@/lib/catalog-labels";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import type { AdminCatalog, AdminRestaurant, RestaurantSourceDraft } from '@hust-foodmap/contracts';
 import { accountRequest } from '@/lib/account';
@@ -13,6 +13,7 @@ type State = { kind: 'loading' | 'guest' | 'denied' }
   | { kind: 'ready'; data: AdminCatalog } | { kind: 'error'; message: string };
 
 export function RestaurantAdmin() {
+  const { t, locale, catalogLabel } = useLanguage();
   const [state, setState] = useState<State>({ kind: 'loading' });
   const [selection, setSelection] = useState<Selection>({ kind: 'new' });
   const [query, setQuery] = useState('');
@@ -28,7 +29,7 @@ export function RestaurantAdmin() {
     } catch (error) {
       const status = error instanceof Error && 'status' in error ? error.status : null;
       setState(status === 401 ? { kind: 'guest' } : status === 403 ? { kind: 'denied' } : {
-        kind: 'error', message: error instanceof Error ? error.message : '一覧を再読み込みしてください。',
+        kind: 'error', message: error instanceof Error ? error.message : t("一覧を再読み込みしてください。"),
       });
     }
   }, []);
@@ -42,7 +43,7 @@ export function RestaurantAdmin() {
   }, [dirty]);
 
   function choose(next: Selection) {
-    if (dirty && !window.confirm('未保存の変更を破棄しますか？')) return;
+    if (dirty && !window.confirm(t("未保存の変更を破棄しますか？"))) return;
     setDirty(false);
     setNotice('');
     setSelection(next);
@@ -58,12 +59,12 @@ export function RestaurantAdmin() {
       await accountRequest('auth/login', 'POST', { email: values.get('email'), password: values.get('password') });
       await load();
     } catch (error) {
-      setLoginError(error instanceof Error ? error.message : 'ログインできません。');
+      setLoginError(error instanceof Error ? error.message : t("ログインできません。"));
     } finally { setBusy(false); }
   }
 
   async function logout() {
-    if (dirty && !window.confirm('変更を破棄してログアウトしますか？')) return;
+    if (dirty && !window.confirm(t("変更を破棄してログアウトしますか？"))) return;
     setBusy(true);
     try {
       await accountRequest('auth/logout', 'POST');
@@ -72,7 +73,7 @@ export function RestaurantAdmin() {
       setNotice('');
       setState({ kind: 'guest' });
     } catch (error) {
-      setNotice(error instanceof Error ? error.message : 'ログアウトできません。');
+      setNotice(error instanceof Error ? error.message : t("ログアウトできません。"));
     } finally { setBusy(false); }
   }
 
@@ -82,69 +83,69 @@ export function RestaurantAdmin() {
   const row = selection.kind === 'new' ? undefined : selection.row;
 
   return <div className="catalog-admin">
-    <a className="admin-skip" href="#admin-content">本文へ</a>
+    <a className="admin-skip" href="#admin-content">{t("本文へ")}</a>
     <header className="admin-bar">
       <Brand />
       {(state.kind === 'ready' || state.kind === 'denied') &&
-        <button type="button" onClick={logout} disabled={busy}>ログアウト</button>}
+        <button type="button" onClick={logout} disabled={busy}>{t("ログアウト")}</button>}
     </header>
     <main id="admin-content" className="admin-main">
-      <h1>店舗管理</h1>
-      <p role="status" className="admin-notice">{notice}</p>
-      {state.kind === 'loading' && <p role="status">権限を確認中…</p>}
+      <h1>{t("店舗管理")}</h1>
+      <p role="status" className="admin-notice">{t(notice)}</p>
+      {state.kind === 'loading' && <p role="status">{t("権限を確認中…")}</p>}
       {state.kind === 'error' && <section className="admin-panel">
-        <p role="alert">{state.message}</p><button type="button" onClick={load}>再試行</button>
+        <p role="alert">{t(state.message)}</p><button type="button" onClick={load}>{t("再試行")}</button>
       </section>}
       {state.kind === 'denied' && <section className="admin-panel">
-        <h2>管理者権限が必要です</h2><p></p>
+        <h2>{t("管理者権限が必要です")}</h2><p></p>
       </section>}
       {state.kind === 'guest' && <section className="admin-panel admin-login">
-        <h2>管理者ログイン</h2>
+        <h2>{t("管理者ログイン")}</h2>
         <form className="admin-fields" onSubmit={login}>
-          <label>メールアドレス<input name="email" type="email" autoComplete="username" spellCheck={false} required /></label>
-          <label>パスワード<input name="password" type="password" autoComplete="current-password" required /></label>
-          {loginError && <p className="admin-error" role="alert">{loginError}</p>}
-          <button className="admin-primary" type="submit" disabled={busy}>{busy ? 'ログイン中…' : 'ログイン'}</button>
+          <label>{t("メールアドレス")}<input name="email" type="email" autoComplete="username" spellCheck={false} required /></label>
+          <label>{t("パスワード")}<input name="password" type="password" autoComplete="current-password" required /></label>
+          {loginError && <p className="admin-error" role="alert">{t(loginError)}</p>}
+          <button className="admin-primary" type="submit" disabled={busy}>{busy ? t("ログイン中…") : t("ログイン")}</button>
         </form>
       </section>}
       {state.kind === 'ready' && <div className="admin-workspace">
         <section className="admin-panel admin-library" aria-labelledby="restaurant-list">
           <div className="admin-list-heading">
-            <h2 id="restaurant-list">店舗一覧</h2>
-            <button type="button" onClick={() => choose({ kind: 'new' })}>店舗を追加</button>
+            <h2 id="restaurant-list">{t("店舗一覧")}</h2>
+            <button type="button" onClick={() => choose({ kind: 'new' })}>{t("店舗を追加")}</button>
           </div>
-          <label>店舗名・住所で検索
+          <label>{t("店舗名・住所で検索")}
             <input name="search" type="search" value={query} onChange={event => setQuery(event.target.value)} />
           </label>
-          <h3>登録店舗</h3><p></p>
+          <h3>{t("登録店舗")}</h3><p></p>
           <ul>{state.data.restaurants.filter(matches).map(item => <li key={item.id}>
             <button type="button" aria-pressed={selection.kind === 'restaurant' && selection.row.id === item.id}
               onClick={() => choose({ kind: 'restaurant', row: item })}>
               <strong>{item.name}</strong>
               <span>{item.address}</span>
-              <small>{item.status === 'active' ? '公開中' : '非公開'}</small>
+              <small>{item.status === 'active' ? t("公開中") : t("非公開")}</small>
             </button>
-            {item.status==='active'&&<div className="crowd-actions" role="group" aria-label={'混雑状況を更新：'+item.name}>
+            {item.status==='active'&&<div className="crowd-actions" role="group" aria-label={t("混雑状況を更新：")+item.name}>
              {(['Vắng','Vừa','Đông'] as const).map(level=><button type="button" key={level} disabled={busy} onClick={async()=>{
                setBusy(true);
-               try{await accountRequest('admin/crowd/'+encodeURIComponent(item.slug),'PUT',{level});setNotice(item.name+' · '+catalogLabel(level)+' · '+new Date().toLocaleTimeString('ja-JP',{timeZone:'Asia/Ho_Chi_Minh'}));}
+               try{await accountRequest('admin/crowd/'+encodeURIComponent(item.slug),'PUT',{level});setNotice(item.name+' · '+catalogLabel(level)+' · '+new Date().toLocaleTimeString(locale,{timeZone:'Asia/Ho_Chi_Minh'}));}
                catch(error){setNotice((error as Error).message);}finally{setBusy(false);}
              }}>{catalogLabel(level)}</button>)}
             </div>}
           </li>)}</ul>
-          {!state.data.restaurants.some(matches) && <p>店舗が見つかりません。</p>}
-          <h3>下書き</h3>
+          {!state.data.restaurants.some(matches) && <p>{t("店舗が見つかりません。")}</p>}
+          <h3>{t("下書き")}</h3>
           <ul>{state.data.drafts.filter(matches).map(item => <li key={item.sourceUrl}>
             <button type="button" aria-pressed={selection.kind === 'draft' && selection.row.sourceUrl === item.sourceUrl}
               onClick={() => choose({ kind: 'draft', row: item })}>
               <strong>{item.name}</strong><span>{item.address}</span>
             </button>
           </li>)}</ul>
-          {!state.data.drafts.some(matches) && <p>下書きはありません。</p>}
+          {!state.data.drafts.some(matches) && <p>{t("下書きはありません。")}</p>}
         </section>
         <section className="admin-panel" aria-labelledby="restaurant-editor">
           <h2 id="restaurant-editor" ref={heading} tabIndex={-1}>
-            {selection.kind === 'restaurant' ? '店舗情報を編集' : selection.kind === 'draft' ? '下書きを編集' : '店舗を追加'}
+            {selection.kind === 'restaurant' ? t("店舗情報を編集") : selection.kind === 'draft' ? t("下書きを編集") : t("店舗を追加")}
           </h2>
           <RestaurantEditor key={selection.kind === 'restaurant' ? selection.row.id : row?.sourceUrl ?? 'new'}
             source={row} restaurant={selection.kind === 'restaurant' ? selection.row : undefined}

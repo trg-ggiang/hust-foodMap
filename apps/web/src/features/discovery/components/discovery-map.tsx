@@ -1,3 +1,4 @@
+import { useLanguage } from "@/lib/language";
 import { useEffect, useMemo, useRef, useState } from "react";
 import "maplibre-gl/dist/maplibre-gl.css";
 import type { WalkingRoute } from "../model/walking-route";
@@ -93,6 +94,7 @@ export default function DiscoveryMap({
   onDetail,
   onClose,
 }: Props) {
+  const { t } = useLanguage();
   const camera = useRef<{ center: [number, number]; zoom: number } | null>(null);
   const focusKey = useRef<string | null>(null);
   const container = useRef<HTMLDivElement>(null),
@@ -166,14 +168,6 @@ export default function DiscoveryMap({
       }).catch(()=>{if(map.current===m)setStatus("error");});
       loadedMap.current = m;
       setStatus("ready");
-        labels.forEach((l) => {
-          const el = document.createElement("div");
-          el.className = `map-label ${l.kind}`;
-          el.textContent = l.text;
-          new Marker({ element: el })
-            .setLngLat(l.at as [number, number])
-            .addTo(m);
-        });
     });
     let hasLoaded = false;
     m.on("load", () => { hasLoaded = true; });
@@ -195,6 +189,19 @@ export default function DiscoveryMap({
       loadedMap.current = null;
     };
   }, [theme]);
+  useEffect(() => {
+    const instance = loadedMap.current;
+    if (!instance || status !== "ready") return;
+    const placeLabels = labels.map(({ text, kind, at }) => {
+      const el = document.createElement("div");
+      el.className = `map-label ${kind}`;
+      el.textContent = t(text);
+      return new Marker({ element: el })
+        .setLngLat(at as [number, number])
+        .addTo(instance);
+    });
+    return () => placeLabels.forEach(marker => marker.remove());
+  }, [status, theme, t]);
   useEffect(() => {
     const m = map.current;
     // Fast Refresh can preserve "ready" while replacing the map instance.
@@ -312,11 +319,11 @@ export default function DiscoveryMap({
     el.className = "origin-marker";
     el.setAttribute("role", "img");
     el.innerHTML = "<span></span>";
-    el.setAttribute("aria-label", "出発地：現在地");
+    el.setAttribute("aria-label", t("出発地：現在地"));
     originMarker.current = new Marker({ element: el })
       .setLngLat(userCoordinate)
       .addTo(map.current);
-  }, [userCoordinate, status]);
+  }, [userCoordinate, status, t]);
   useEffect(() => {
     const m = map.current;
     if (!m || loadedMap.current !== m || status !== "ready" || !walkingRoute) return;
@@ -344,7 +351,7 @@ export default function DiscoveryMap({
     map.current?.easeTo({ center: userCoordinate, zoom: 16, duration: 0 });
   }
   return (
-    <section className="map-region" data-map-theme={theme} aria-label="HUST周辺の飲食店マップ">
+    <section className="map-region" data-map-theme={theme} aria-label={t("HUST周辺の飲食店マップ")}>
       <div ref={container} className="map-canvas" />
       {pins.map((pin) =>
         createPortal(
@@ -375,7 +382,7 @@ export default function DiscoveryMap({
           ) : (
             <button
               className="food-cluster"
-              aria-label={`${pin.count}件の店舗に拡大`}
+              aria-label={t("{0}件の店舗に拡大", pin.count)}
               onClick={async () => {
                 const source = map.current?.getSource("foodmap-restaurants") as
                   GeoJSONSource | undefined;
@@ -393,8 +400,8 @@ export default function DiscoveryMap({
               <span className="cluster-photos">
                 <ForkKnife size={36} aria-hidden="true" />
               </span>
-              <strong>{pin.count}件</strong>
-              <span>拡大</span>
+              <strong>{pin.count}{t("件")}</strong>
+              <span>{t("拡大")}</span>
             </button>
           ),
           pin.element,
@@ -403,25 +410,25 @@ export default function DiscoveryMap({
       )}
       {status === "loading" ? (
         <div className="map-loading" role="status">
-          地図を読み込み中…
+          {t("地図を読み込み中…")}
         </div>
       ) : null}
       {status === "error" ? (
         <div className="map-error" role="alert">
-          <strong>地図を読み込めません</strong>
+          <strong>{t("地図を読み込めません")}</strong>
           <button onClick={() => location.reload()}>
             <ArrowClockwise />
-            再読み込み
+            {t("再読み込み")}
           </button>
         </div>
       ) : null}
       <div className="map-topline">
         <span className="area-badge">
           <span className="area-dot" />
-          ハノイ工科大学周辺
+          {t("ハノイ工科大学周辺")}
         </span>
         <span className="map-mode">
-          徒歩マップ
+          {t("徒歩マップ")}
         </span>
       </div>
       {status === "ready" ? (
@@ -432,13 +439,13 @@ export default function DiscoveryMap({
           }}
         >
           <MagnifyingGlass size={16} aria-hidden="true" />
-          このエリアで検索
+          {t("このエリアで検索")}
         </button>
       ) : null}
       <div className="map-controls">
         <div className="zoom-group">
           <button
-            aria-label="拡大"
+            aria-label={t("拡大")}
             onClick={() => {
               map.current?.zoomIn({ duration: 0 });
             }}
@@ -446,7 +453,7 @@ export default function DiscoveryMap({
             <Plus />
           </button>
           <button
-            aria-label="縮小"
+            aria-label={t("縮小")}
             onClick={() => {
               map.current?.zoomOut({ duration: 0 });
             }}
@@ -454,11 +461,11 @@ export default function DiscoveryMap({
             <Minus />
           </button>
         </div>
-        <button aria-label="現在地" title={locationMessage} onClick={locate}>
+        <button aria-label={t("現在地")} title={t(locationMessage)} onClick={locate}>
           <Crosshair />
         </button>
         <button
-          aria-label="HUST周辺に戻る"
+          aria-label={t("HUST周辺に戻る")}
           onClick={() => {
             onResetBounds();
             map.current?.jumpTo({ center: [105.8482, 21.0052], zoom: 15.9 });
@@ -467,7 +474,7 @@ export default function DiscoveryMap({
           <ArrowClockwise />
         </button>
         <button
-          aria-label="地図情報"
+          aria-label={t("地図情報")}
           aria-expanded={layer}
           onClick={() => setLayer(!layer)}
         >
@@ -476,16 +483,16 @@ export default function DiscoveryMap({
       </div>
       {layer ? (
         <div className="layer-info">
-          <strong>HUST周辺マップ</strong>
+          <strong>{t("HUST周辺マップ")}</strong>
           <p>
-            徒歩ルート
+            {t("徒歩ルート")}
           </p>
         </div>
       ) : null}
       <div className="map-legend">
-        <span><i className="plan-swatch" data-demand="high" /> {BUSY_PLAN_THRESHOLD}人以上</span>
-        <span><i className="plan-swatch" data-demand="low" /> {BUSY_PLAN_THRESHOLD}人未満</span>
-        <span>来店予定</span>
+        <span><i className="plan-swatch" data-demand="high" /> {BUSY_PLAN_THRESHOLD}{t("人以上")}</span>
+        <span><i className="plan-swatch" data-demand="low" /> {t("{0}人未満", BUSY_PLAN_THRESHOLD)}</span>
+        <span>{t("来店予定")}</span>
       </div>
     </section>
   );
