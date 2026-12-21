@@ -63,6 +63,7 @@ export function RestaurantFacts({ restaurant: r }: { restaurant: Restaurant }) {
       <span>
         <Star size={14} weight="fill" className="star" />
         {r.reviews ? <>{Number(r.rating).toFixed(1)} <small>({r.reviews})</small></>
+          : r.sample?.rating ? <>{r.sample.rating.average.toFixed(1)} <small>{t("（口コミ例 {0}件）", r.sample.rating.count)}</small></>
           : <small>{t("口コミなし")}</small>}
       </span>
       <span>
@@ -167,6 +168,8 @@ export function RestaurantSidebarCard({
               <span className={r.hours?.length ? (r.open ? "open" : "closed-text") : undefined}>
                 {r.hours?.length
                   ? (r.open ? t("営業中 · ") : t("営業時間外 · ")) + r.hours.map(pair => pair.join("–")).join(", ")
+                  : r.sample?.hours?.length
+                    ? t("営業時間例 · ") + r.sample.hours.map(pair => pair.join("–")).join(", ")
                     : t("営業時間未登録")}
               </span>
             </div>

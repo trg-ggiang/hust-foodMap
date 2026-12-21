@@ -9,9 +9,10 @@ function demandLabel(plans: number, t: Translate) {
   return t("{0}人が来店予定", plans);
 }
 
-function mapRating(restaurant: Restaurant) {
+function mapRating(restaurant: Restaurant, t: Translate) {
   if (restaurant.reviews) return Number(restaurant.rating).toFixed(1);
-  return null;
+  const sample = restaurant.sample?.rating;
+  return sample ? t("{0}（例）", sample.average.toFixed(1)) : null;
 }
 
 export type SearchResultHighlightState =
@@ -43,7 +44,7 @@ export function MapRestaurantMarker({
   onHover,
 }: MarkerProps) {
   const { t, restaurantDisplayName } = useLanguage();
-  const rating = mapRating(r);
+  const rating = mapRating(r, t);
   return (
     <button
       className="food-pin"
@@ -116,7 +117,7 @@ export function ActiveMapRestaurantMarker({
           <strong>{r.priceKnown === false ? t("価格未登録") : t("{0}〜", compactPrice(r.price))}</strong>
           <span>
             <Star size={14} weight="fill" />
-            {mapRating(r) ?? t("口コミなし")}
+            {mapRating(r, t) ?? t("口コミなし")}
           </span>
           <span>
             <PersonSimpleWalk size={16} />
