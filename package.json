@@ -10,6 +10,7 @@
     "packages/*"
   ],
   "scripts": {
+    "demo:itss": "npm run build && node scripts/itss-local.mjs",
     "dev": "concurrently -k -n api,web \"npm run dev -w @hust-foodmap/api\" \"npm run dev -w @hust-foodmap/web\"",
     "dev:web": "npm run dev -w @hust-foodmap/web",
     "dev:api": "npm run dev -w @hust-foodmap/api",

@@ -16,6 +16,8 @@ export interface Restaurant {
   rating: number;
   reviews: number;
   sample?: {
+    itss?: boolean;
+    crowd?: boolean;
     phone?: string;
     hours?: [string, string][];
     rating?: { average: number; count: number };
@@ -32,6 +34,13 @@ export interface Restaurant {
   menu: { name: string; price: number }[];
 }
 export interface SampleRestaurantReview {
+  author?: string;
+  taste?: number;
+  portion?: number;
+  value?: number;
+  createdAt?: string;
+  dish?: string;
+  hasPhoto?: boolean;
   id: string;
   rating: number;
   body: string;

@@ -1,3 +1,4 @@
+import { useLanguage } from "@/lib/language";
 import { useEffect, useRef, useState } from "react";
 import type { AccountState } from "@hust-foodmap/contracts";
 import { encodePhoto } from "@/lib/encode-photo";
@@ -17,6 +18,7 @@ export function ReviewEditor({
   busy: boolean;
   submit: (body: unknown) => Promise<boolean | undefined>;
 }) {
+  const { t } = useLanguage();
   const [scores, setScores] = useState({
     rating: saved?.rating ?? 0,
     taste: saved?.taste ?? 0,
@@ -67,28 +69,28 @@ export function ReviewEditor({
         e.preventDefault();
         if (encoding || busy) return;
         if (Object.values(scores).includes(0)) {
-          setError("全4項目を1〜5で評価してください。");
+          setError(t("全4項目を1〜5で評価してください。"));
           return;
         }
         setError("");
         const body = String(new FormData(e.currentTarget).get("body")).trim();
         if (!(await submit({ ...scores, body, photo })))
-          setError("口コミを保存できません。");
+          setError(t("口コミを保存できません。"));
       }}
     >
       {(Object.keys(labels) as (keyof typeof labels)[]).map((key) => (
         <div
           className="score-row"
           role="group"
-          aria-label={labels[key]}
+          aria-label={t(labels[key])}
           key={key}
         >
-          <span>{labels[key]}</span>
+          <span>{t(labels[key])}</span>
           {[1, 2, 3, 4, 5].map((n) => (
             <button
               key={n}
               type="button"
-              aria-label={labels[key] + " " + n + "点"}
+              aria-label={t(labels[key]) + " " + n + t("点")}
               aria-pressed={scores[key] === n}
               data-lit={n <= scores[key]}
               onClick={() => setScores({ ...scores, [key]: n })}
@@ -99,18 +101,18 @@ export function ReviewEditor({
         </div>
       ))}
       <label>
-        口コミ
+        {t("口コミ")}
         <textarea
           ref={comment}
           name="body"
           rows={3}
           defaultValue={saved?.body ?? ""}
           maxLength={2000}
-          placeholder="おすすめの料理"
+          placeholder={t("おすすめの料理")}
         />
       </label>
       <label>
-        料理・店内の写真
+        {t("料理・店内の写真")}
         <input
           disabled={encoding || busy}
           type="file"
@@ -135,7 +137,7 @@ export function ReviewEditor({
         <>
           <img
             className="review-photo"
-            alt="写真のプレビュー"
+            alt={t("写真のプレビュー")}
             src={preview}
           />
           <button
@@ -143,13 +145,13 @@ export function ReviewEditor({
             className="secondary-button"
             onClick={() => setPhoto(null)}
           >
-            写真を削除
+            {t("写真を削除")}
           </button>
         </>
       )}
       {error && (
         <p className="form-error" role="alert">
-          {error}
+          {t(error)}
         </p>
       )}
       <button
@@ -161,13 +163,13 @@ export function ReviewEditor({
         }}
       >
         {encoding
-          ? "画像を処理中…"
+          ? t("画像を処理中…")
           : saved
-            ? "口コミを更新"
-            : "口コミを投稿"}
+            ? t("口コミを更新")
+            : t("口コミを投稿")}
       </button>
       {saved && (
-        <small>評価履歴 · {saved.history.join(" → ")}</small>
+        <small>{t("評価履歴 ·")} {saved.history.join(" → ")}</small>
       )}
     </form>
   );

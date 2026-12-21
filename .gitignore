@@ -14,3 +14,6 @@ data/local-postgres/
 apps/web/public/images/optimized/
 data/*.tar.gz
 .ua/
+
+# Working copies of the review photos published by apps/web
+data/itss-photos/*.webp

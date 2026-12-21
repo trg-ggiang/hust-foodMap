@@ -1,4 +1,4 @@
-import { catalogLabel, restaurantDisplayName } from "@/lib/catalog-labels";
+import { useLanguage } from "@/lib/language";
 import * as Dialog from "@radix-ui/react-dialog";
 import Image from "./food-image";
 import {
@@ -7,6 +7,10 @@ import {
   Star,
   PersonSimpleWalk,
   Users,
+  Snowflake,
+  Car,
+  Bag,
+  Check,
   Clock,
 } from "@phosphor-icons/react";
 import { compactPrice, type Restaurant } from "@/lib/data";
@@ -23,6 +27,7 @@ export function Modal({
   onOpenChange: (open: boolean) => void;
   children: React.ReactNode;
 }) {
+  const { t } = useLanguage();
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
@@ -33,7 +38,7 @@ export function Modal({
         >
           <div className="modal-heading">
             <Dialog.Title>{title}</Dialog.Title>
-            <Dialog.Close className="icon-button" aria-label="閉じる">
+            <Dialog.Close className="icon-button" aria-label={t("閉じる")}>
               <X size={22} />
             </Dialog.Close>
           </div>
@@ -49,24 +54,59 @@ export function Modal({
   );
 }
 export function RestaurantFacts({ restaurant: r }: { restaurant: Restaurant }) {
+  const { t } = useLanguage();
   return (
     <div className="restaurant-facts">
       <strong className="price">
-        {r.priceKnown===false?'価格未登録':`${compactPrice(r.price)} - ${compactPrice(r.maxPrice)}`}
+        {r.priceKnown===false?t("価格未登録"):`${compactPrice(r.price)} - ${compactPrice(r.maxPrice)}`}
       </strong>
       <span>
         <Star size={14} weight="fill" className="star" />
         {r.reviews ? <>{Number(r.rating).toFixed(1)} <small>({r.reviews})</small></>
-          : r.sample?.rating ? <>{r.sample.rating.average.toFixed(1)} <small>（口コミ例 {r.sample.rating.count}件）</small></>
-          : <small>口コミなし</small>}
+          : r.sample?.rating ? <>{r.sample.rating.average.toFixed(1)} <small>{t("（口コミ例 {0}件）", r.sample.rating.count)}</small></>
+          : <small>{t("口コミなし")}</small>}
       </span>
       <span>
         <PersonSimpleWalk size={16} />
-        {r.walk}分
+        {r.walk}{t("分")}
       </span>
     </div>
   );
 }
+const amenityIcons = new Map([
+  ["Điều hòa", Snowflake],
+  ["Chỗ để xe", Car],
+  ["Mang về", Bag],
+]);
+
+export function VenueTags({ restaurant, showTime = false }: { restaurant: Restaurant; showTime?: boolean }) {
+  const { t, catalogLabel, locale } = useLanguage();
+  const { crowd, crowdAt, amenities } = restaurant;
+  return (
+    <span className="venue-tags">
+      <span className="venue-tag crowd-tag" data-level={crowd ?? ""}>
+        <Users size={15} weight="fill" />
+        {crowd ? catalogLabel(crowd) : t("混雑状況不明")}
+        {showTime && crowdAt && (
+          <time dateTime={crowdAt}>
+            {new Date(crowdAt).toLocaleTimeString(locale, {
+              timeZone: "Asia/Ho_Chi_Minh", hour: "2-digit", minute: "2-digit",
+            })}
+          </time>
+        )}
+      </span>
+      {amenities.map(name => {
+        const Icon = amenityIcons.get(name) ?? Check;
+        return (
+          <span key={name} className="venue-tag">
+            <Icon size={14} weight="bold" />{catalogLabel(name)}
+          </span>
+        );
+      })}
+    </span>
+  );
+}
+
 export function RestaurantSidebarCard({
   restaurant: r,
   selected,
@@ -88,6 +128,7 @@ export function RestaurantSidebarCard({
   highlight: import("@/features/discovery/components/restaurant-markers").SearchResultHighlightState;
   onHover: (id: string | null) => void;
 }) {
+  const { t, catalogLabel, restaurantDisplayName } = useLanguage();
   return (
     <article
       className={`restaurant-card ${selected ? "is-selected" : ""}`}
@@ -101,12 +142,12 @@ export function RestaurantSidebarCard({
       <button
         className="card-main"
         onClick={onSelect}
-        aria-label={`詳細：${restaurantDisplayName(r.name)}`}
+        aria-label={t("詳細：{0}", restaurantDisplayName(r.name))}
         aria-pressed={selected}
       >
         <Image
           src={r.image}
-          alt={`店舗写真：${restaurantDisplayName(r.name)}`}
+          alt={t("店舗写真：{0}", restaurantDisplayName(r.name))}
           width={104}
           height={106}
           sizes="104px"
@@ -120,21 +161,18 @@ export function RestaurantSidebarCard({
           <div className="card-status">
             <span className={r.hours?.length ? (r.open ? "open" : "closed-text") : undefined}>
               {r.hours?.length
-                ? (r.open ? "営業中 · " : "営業時間外 · ") + r.hours.map(pair => pair.join("–")).join(", ")
+                ? (r.open ? t("営業中 · ") : t("営業時間外 · ")) + r.hours.map(pair => pair.join("–")).join(", ")
                 : r.sample?.hours?.length
-                  ? "営業時間例 · " + r.sample.hours.map(pair => pair.join("–")).join(", ")
-                  : "営業時間未登録"}
-            </span>
-            <span className={r.crowd === "Đông" ? "busy" : ""}>
-              {r.crowd ? catalogLabel(r.crowd) : "混雑状況不明"}
-              {r.crowdAt&&' · '+new Date(r.crowdAt).toLocaleTimeString('ja-JP',{timeZone:'Asia/Ho_Chi_Minh',hour:'2-digit',minute:'2-digit'})}
+                  ? t("営業時間例 · ") + r.sample.hours.map(pair => pair.join("–")).join(", ")
+                  : t("営業時間未登録")}
             </span>
           </div>
         </div>
+        <VenueTags restaurant={r} showTime />
       </button>
       <button
         className="save-button"
-        aria-label={`${saved ? "保存を解除" : "保存"} ${restaurantDisplayName(r.name)}`}
+        aria-label={`${saved ? t("保存を解除") : t("保存")} ${restaurantDisplayName(r.name)}`}
         aria-pressed={saved}
         onClick={onSave}
       >
@@ -145,13 +183,13 @@ export function RestaurantSidebarCard({
           <span className="recommendation-reason">{r.reason}</span>
           <span className="card-meal-time">
             <Clock size={12} />
-            ~{totalMinutes}分 · 往復 {totalMinutes-20-(r.wait||0)}′分 · 食事15分 · 予備5分
-            {!r.wait?' · 待ち時間を除く':' · 待ち'+r.wait+'分'}
+            ~{totalMinutes}{t("分 · 往復")} {totalMinutes-20-(r.wait||0)}{t("′分 · 食事15分 · 予備5分")}
+            {!r.wait?t(" · 待ち時間を除く"):t(" · 待ち")+r.wait+t("分")}
           </span>
         </span>
         <span>
           <Users size={14} />
-          {r.plans}人が来店予定
+          {r.plans}{t("人が来店予定")}
         </span>
       </div>
     </article>

@@ -1,17 +1,20 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
+import { requestLanguage } from "@/lib/server/language";
+import { pageText } from "@/lib/page-text";
+import { LanguageProvider } from "@/lib/language";
 import "@fontsource/be-vietnam-pro/400.css";
 import "@fontsource/be-vietnam-pro/600.css";
 import "./globals.css";
 import "./food-map.css";
 import "./application.css";
 
-export const metadata: Metadata = {
-  title: "HUST FoodMap | HUST周辺の飲食店",
-  description:
-    "HUST周辺の飲食店を予算と所要時間で検索。",
-  icons: { icon: { url: "/images/foodmap-icon.webp", type: "image/webp", sizes: "96x96" } },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  return {
+    ...pageText("/", await requestLanguage()),
+    icons: { icon: { url: "/images/foodmap-icon.webp", type: "image/webp", sizes: "96x96" } },
+  };
+}
 
 export const viewport: Viewport = {
   themeColor: "#18242d",
@@ -20,16 +23,14 @@ export const viewport: Viewport = {
   interactiveWidget: "resizes-content",
 };
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  const language = await requestLanguage();
   return (
-    <html lang="ja">
+    <html lang={language}>
       <body>
-        {process.env.FOODMAP_DEMO === "true" && (
-          <div className="demo-notice" role="status">
-            ローカルデモ · サンプルデータ
-          </div>
-        )}
-        {children}
+        <LanguageProvider initial={language}>
+          {children}
+        </LanguageProvider>
       </body>
     </html>
   );

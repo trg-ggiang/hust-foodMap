@@ -3,14 +3,14 @@ import type { DataEnvelope, Restaurant } from "@hust-foodmap/contracts";
 import { matchesFoodGroup } from "@hust-foodmap/contracts/food-groups";
 import { restaurants } from "./restaurant.fixtures";
 import { RestaurantQueryDto } from "./restaurant-query.dto";
-import { sampleRestaurantDetails, sampleReviews } from "./restaurant-review.fixtures";
+import { sampleRestaurantDetails, sampleReviews, withClassData, classOrder } from "./restaurant-review.fixtures";
 import { CatalogRepository } from "./catalog.repository";
 const sampleCatalog = {
   source: "sample" as const,
   updatedAt: null,
   data: restaurants.map((restaurant) => ({ ...restaurant, dataSource: "sample" })),
 };
-const publicRestaurant = (row: Restaurant): Restaurant => ({
+const publicRestaurant = (row: Restaurant): Restaurant => withClassData({
   ...row,
   crowd: row.crowd === "Vừa" ? "Bình thường" : row.crowd,
   sample: sampleRestaurantDetails(row),
@@ -43,7 +43,7 @@ export class RestaurantsService {
     return {
       source: envelope.source,
       updatedAt: envelope.updatedAt,
-      data: envelope.data.filter(
+      data: envelope.data.map(publicRestaurant).filter(
         (r) =>
           hasPublishableAddress(r) &&
           (!q ||
@@ -53,7 +53,7 @@ export class RestaurantsService {
           (!query.category || matchesFoodGroup(r, query.category)) &&
           (query.maxPrice === undefined || (r.priceKnown !== false && r.price <= query.maxPrice)) &&
           (query.openOnly !== "true" || r.open),
-      ).map(publicRestaurant),
+      ).sort((a, b) => classOrder(a) - classOrder(b)),
     };
   }
   async get(id: string): Promise<DataEnvelope<Restaurant>> {
