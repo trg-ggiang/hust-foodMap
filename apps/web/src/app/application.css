@@ -102,7 +102,8 @@
 .workspace .discovery-panel { overflow-y:auto; overflow-x:hidden; overscroll-behavior-y:contain; scrollbar-gutter:stable; -webkit-overflow-scrolling:touch; }
 .discovery-panel .discovery-controls { flex:none; max-height:none; overflow:visible; overscroll-behavior:auto; }
 .discovery-panel .results-list { flex:none; min-height:0; overflow:visible; overscroll-behavior:auto; }
-.restaurant-card .card-main { flex-wrap: wrap; row-gap: 10px; }
+.restaurant-card .card-trigger { display: block; width: 100%; padding: 0; text-align: left; }
+.restaurant-card .card-main { display: flex; flex-wrap: wrap; row-gap: 10px; }
 .venue-tags {
   display: flex;
   flex: 0 0 100%;
