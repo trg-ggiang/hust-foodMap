@@ -1,8 +1,11 @@
 import { NestFactory } from "@nestjs/core";
-import { ValidationPipe } from "@nestjs/common";
+import { ValidationPipe, type INestApplication } from "@nestjs/common";
 import { AppModule } from "./app.module";
 export async function createApp() {
-  const app = await NestFactory.create(AppModule);
+  return configureApp(await NestFactory.create(AppModule));
+}
+
+export function configureApp(app: INestApplication) {
   app.setGlobalPrefix("api");
   app.use((req: {method:string;headers:Record<string,string|undefined>},res:{status(n:number):{json(v:unknown):void};setHeader(k:string,v:string):void},next:()=>void) => {
     res.setHeader('Cache-Control','no-store');

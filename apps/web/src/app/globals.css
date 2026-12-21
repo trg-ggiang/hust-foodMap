@@ -171,7 +171,11 @@ small,
 .brand img {
   display: block;
   width: 100%;
+  max-width: 100%;
+  max-height: 52px;
   height: auto;
+  object-fit: contain;
+  object-position: left center;
   border-radius: 6px;
 }
 .main-nav {

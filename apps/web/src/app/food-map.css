@@ -457,7 +457,7 @@ html, body { font-size: 14px; }
 @media (max-width: 1440px) {
   :root { --sidebar-width: clamp(300px, 34vw, 380px); }
   .app-header { height: 64px; padding: 0 18px; gap: 14px; }
-  .app-header > .brand { width: auto; margin-right: auto; font-size: 20px; }
+  .app-header > .brand { width: clamp(148px, 20vw, 224px); flex-shrink: 1; margin-right: auto; font-size: 20px; }
   .header-actions { margin-left: auto; gap: 6px; }
   .student-tag { display: none; }
   .main-nav { gap: 2px; }
