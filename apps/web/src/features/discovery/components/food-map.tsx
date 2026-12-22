@@ -164,7 +164,7 @@ export function FoodMap({ restaurants: initialRestaurants }: { restaurants: Rest
   const [draftReturnOrigin, setDraftReturnOrigin] = useState(0),
     [bounds, setBounds] = useState<LngLatBounds | null>(null),
     [toast, setToast] = useState("");
-  const [walkingRoute, setWalkingRoute] = useState<WalkingRoute | null>(null);
+  const [walkingRoute, setWalkingRoute] = useState<(WalkingRoute & { destination: Restaurant }) | null>(null);
   const [routing, setRouting] = useState(false);
   const [sampleReviews, setSampleReviews] = useState<SampleRestaurantReview[]>([]);
   const [publicReviews,setPublicReviews]=useState<PublicReview[]|null>(null);
@@ -180,7 +180,7 @@ export function FoodMap({ restaurants: initialRestaurants }: { restaurants: Rest
     try {
       const { previewWalkingRoute } = await import("../model/walking-route");
       const route = await previewWalkingRoute(location.coordinate ?? origins[origin].coordinate, destination.coordinate);
-      setWalkingRoute(route);
+      setWalkingRoute({ ...route, destination });
       if (matchMedia(PHONE_QUERY).matches) openMobileMap();
       setDetailOpen(false);
       document.getElementById("discovery-map")?.scrollIntoView({ block: "nearest" });
@@ -311,8 +311,9 @@ export function FoodMap({ restaurants: initialRestaurants }: { restaurants: Rest
     [restaurants, queryState, saved, bounds, location.coordinate],
   );
   const mapRestaurants = useMemo(
-    () => results.map((r) => ({ ...r, walk: originWalk(r) })),
-    [results, originWalk],
+    () => (walkingRoute ? [walkingRoute.destination] : results)
+      .map((r) => ({ ...r, walk: originWalk(r) })),
+    [walkingRoute, results, originWalk],
   );
   function navigate(nextView: View) {
     setView(nextView);
@@ -337,6 +338,10 @@ export function FoodMap({ restaurants: initialRestaurants }: { restaurants: Rest
   }
   function selectRestaurant(id: string) {
     setSelected(id);
+  }
+  function openMapRestaurantDetails() {
+    if (walkingRoute) setSelected(walkingRoute.destination.id);
+    setDetailOpen(true);
   }
   async function saveRestaurant(id:string) {
     if(!accountReady){notify(t("ログインを確認中です。"));return;}
@@ -680,13 +685,13 @@ export function FoodMap({ restaurants: initialRestaurants }: { restaurants: Rest
             </div>
           </aside>
           <div className="map-workspace" id="discovery-map">
-            <div className="mobile-map-toolbar"><button className="secondary-button" onClick={closeMobileMap}><ArrowRight size={18} style={{transform:'rotate(180deg)'}}/>{t("一覧")}</button><button className="secondary-button" onClick={()=>{setDraft(filters);setDraftReturnOrigin(returnOrigin);setFilterOpen(true);}}><SlidersHorizontal size={18}/>{t("絞り込み")}</button>{current&&<button className="primary-button" onClick={()=>setDetailOpen(true)}>{t("店舗詳細")}</button>}</div>
+            <div className="mobile-map-toolbar"><button className="secondary-button" onClick={closeMobileMap}><ArrowRight size={18} style={{transform:'rotate(180deg)'}}/>{t("一覧")}</button><button className="secondary-button" onClick={()=>{setDraft(filters);setDraftReturnOrigin(returnOrigin);setFilterOpen(true);}}><SlidersHorizontal size={18}/>{t("絞り込み")}</button>{(current || walkingRoute) && <button className="primary-button" onClick={openMapRestaurantDetails}>{t("店舗詳細")}</button>}</div>
             {walkingRoute && <div className="route-summary">
               <div role="status"><strong>{t("徒歩ルート")}</strong><br />
                 {walkingRoute.metres} {t("m · 約")}{Math.max(1, Math.ceil(walkingRoute.metres / 80))}{t("分")}<br />
                 <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap</a>
               </div>
-              <button className="icon-button" aria-label={t("ルートを非表示")} onClick={() => setWalkingRoute(null)}><X size={18} /></button>
+              <button className="primary-button" onClick={() => setWalkingRoute(null)}>{t("到着しました")}</button>
             </div>}
             {mapReady ? (
               <Suspense
@@ -700,7 +705,7 @@ export function FoodMap({ restaurants: initialRestaurants }: { restaurants: Rest
                   theme={mapTheme}
                   walkingRoute={walkingRoute}
                   restaurants={mapRestaurants}
-                  selected={selected}
+                  selected={walkingRoute?.destination.id ?? selected}
                   userCoordinate={location.coordinate}
                   locationMessage={location.message}
                   onLocate={location.request}
@@ -727,7 +732,7 @@ export function FoodMap({ restaurants: initialRestaurants }: { restaurants: Rest
                   searching={Boolean(
                     query || category !== "Tất cả" || activeCount,
                   )}
-                  onDetail={() => setDetailOpen(true)}
+                  onDetail={openMapRestaurantDetails}
                   onClose={() => {setSelected(null);closeMobileMap();}}
                 />
               </Suspense>

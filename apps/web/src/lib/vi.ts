@@ -229,6 +229,7 @@ export const vietnamese: Readonly<Record<string, string>> = {
   "予定：": "Kế hoạch ",
   "人 ·": " người ·",
   "来店済み": "Đã đến",
+  "到着しました": "Đã đến nơi",
   "来店を記録しました。": "Đã ghi nhận bạn đến quán.",
   "来店を記録": "Đánh dấu đã đến",
   "予定を編集": "Sửa kế hoạch",
